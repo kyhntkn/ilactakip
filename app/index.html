@@ -3,6 +3,7 @@
 <title>İlaç Sipariş Takip</title>
 <script src="vendor/xlsx.bundle.js"></script>
 <script src="vendor/exceljs.min.js"></script>
+<script src="sqlite-yedek.js"></script>
 <style>
 :root{color-scheme:light;
 --bg:#f4f6f8;--card:#fff;--tx:#1c2630;--mut:#5b6b7a;--mut2:#8a97a6;--bd:#d8dee4;--bd2:#e1e6eb;--th:#e8eef4;--tot:#f1f5f9;
@@ -121,7 +122,7 @@ let FH=null,FS='Bağlı değil',NEEDP=false,tm;
 // Değiştirme, Excel/PDF/yazdırma, yedek indirme ve kopyalama kapalıdır.
 let RO=DESK&&!!(window.desktop.status0&&window.desktop.status0.mode==='view'),LASTJ=DESK?window.desktop.initial:null,ST=DESK?window.desktop.status0:null;
 const RO_TABS=['yukle','manuel','tanim','urun','sil'];
-const RO_FN=['upload','upload12','wipe','resetSer','renC','editMNoteEl','delSer','delProd','delItem','delC','delArc','restore','addSerRow','addFat','setFat','delFat','addProd','addOrdRow','addC','setSer','setPNoteEl','setOrdEl','setBatch','setA','fcStart','fcSetEl','fcManual','fcNoChange','fcNoChangeRest','fcApprove','fcUnapprove','fcClear','fcCancel','fcPublish','fcUpload','fcEsik','printRep','printGrafik','exportX','exportDegisim','exportAy','backup'];
+const RO_FN=['upload','upload12','wipe','resetSer','renC','editMNoteEl','delSer','delProd','delItem','delC','delArc','restore','addSerRow','addFat','setFat','delFat','addProd','addOrdRow','addC','setSer','setPNoteEl','setOrdEl','setBatch','setA','fcStart','fcSetEl','fcManual','fcNoChange','fcNoChangeRest','fcApprove','fcUnapprove','fcClear','fcCancel','fcPublish','fcUpload','fcEsik','backupDb','printRep','printGrafik','exportX','exportDegisim','exportAy','backup'];
 const RO_RE=new RegExp('\\b('+RO_FN.join('|')+'|print|flushNow)\\(');
 let roT;function roMsg(m){const e=document.getElementById('roToast');if(!e)return;e.textContent=m||'Salt okunur moddasınız — bu işlem yapılamaz. Düzenlemek için üstteki şeritten düzenleme hakkını isteyin.';e.style.display='block';clearTimeout(roT);roT=setTimeout(()=>e.style.display='none',3500)}
 function roRevert(){if(LASTJ){try{S=JSON.parse(LASTJ);fixS();migrateOrders()}catch(e){}}roMsg();render()}
@@ -1303,9 +1304,10 @@ function vRapor(){
   <p class="hint">Bir JSON dosyası seçin; yaptığınız her değişiklik otomatik olarak bu dosyaya yazılır. Dosyayı OneDrive/USB gibi güvenli bir klasörde tutabilirsiniz. (Chrome/Edge gerekir.)</p>
   <div class="row"><button class="pr" onclick="newFile()">Yeni veri dosyası oluştur</button><button onclick="openFile()">Mevcut veri dosyasını aç</button></div>
   <div><b>Durum:</b> <span id="fs">${esc(FH?FS:FSOK?'Bağlı değil':'Bu tarayıcı desteklemiyor — Chrome/Edge kullanın')}</span></div></div>`)+`
-  <div class="card"><h3>Yedek</h3><div class="row"><button class="pr" onclick="backup()">Yedek al (JSON)</button>
-  <label>Yedekten geri yükle: <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>
-  <p class="hint">${DESK?'Veriler uygulama klasörüne otomatik kaydedilir ve düzenli yedeklenir.':'Veriler bu tarayıcıda otomatik saklanır.'} Başka bilgisayara taşımak veya güvence için düzenli yedek alın.</p></div>
+  <div class="card"><h3>Yedek</h3><div class="row"><button class="pr" onclick="backup()">Yedek al (JSON)</button><button class="pr" onclick="backupDb()">SQL yedek al (.db)</button>
+  <label>Yedekten geri yükle (.json veya .db): <input type="file" accept=".json,.db,.sqlite,.sqlite3" onchange="restore(this.files[0])"></label></div>
+  <p class="hint">${DESK?'Veriler uygulama klasörüne otomatik kaydedilir ve düzenli yedeklenir; ayrıca her gün bir SQL veritabanı yedeği (<b>sql_gunluk_YYYYAAGG.db</b>) yedekler klasörüne (ortak klasör seçiliyse oraya da) yazılır.':'Veriler bu tarayıcıda otomatik saklanır.'} Başka bilgisayara taşımak veya güvence için düzenli yedek alın.</p>
+  <p class="hint"><b>SQL yedek (.db)</b> standart bir SQLite veritabanıdır: ücretsiz "DB Browser for SQLite" ile açıp SQL sorgusu yazabilir, Excel / Power BI ile bağlanabilirsiniz. Tablolar: müşteriler, ürünler, siparişler, bütçe, revize bütçe, fiili, seriler, faturalar, sipariş arşivi. Geri yüklemede bu dosyadaki tam veri ("ham_veri" tablosu) kullanılır.</p></div>
   <div class="card"><h3>Rapor / Dışa aktarım</h3><div class="row"><button class="pr" onclick="exportX()">Excel'e aktar (özet, karşılaştırma ve müşteri sekmeleri)</button>
   
   </div></div>
@@ -1339,7 +1341,17 @@ function printRep(kind){
   setTimeout(()=>print(),100);}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function backup(){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.json')}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);if(!d.customers)throw 0;S=d;fixS();save();cur=null;alert('Yedek yüklendi');render()}catch(x){alert('Geçersiz yedek dosyası')}};r.readAsText(f)}
+function backupDb(){if(!window.SqliteYedek)return alert('SQL yedek modülü yüklenemedi.');
+  try{dl(new Blob([SqliteYedek.olustur(S,{savedAt:new Date().toISOString()})],{type:'application/vnd.sqlite3'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.db')}catch(e){alert('SQL yedek oluşturulamadı: '+e.message)}}
+function restore(f){if(!f)return;const isDb=/\.(db|sqlite3?)$/i.test(f.name),r=new FileReader();
+  r.onload=e=>{let d;
+    try{if(isDb){if(!window.SqliteYedek)throw new Error('SQL yedek modülü yüklenemedi');d=SqliteYedek.oku(new Uint8Array(e.target.result))}
+      else{d=JSON.parse(e.target.result);if(d&&d.format==='ilac-siparis-takip'&&d.data)d=d.data}
+      if(!d||!Array.isArray(d.customers))throw new Error('Dosyada uygulama verisi bulunamadı')}
+    catch(x){alert('Geçersiz yedek dosyası'+(x&&x.message?': '+x.message:''));return}
+    if(!confirm('"'+f.name+'" yedeği yüklenecek ve mevcut verinin yerine geçecek ('+d.customers.length+' müşteri). Devam edilsin mi?'))return;
+    S=d;fixS();save();cur=null;alert('Yedek yüklendi');render()};
+  if(isDb)r.readAsArrayBuffer(f);else r.readAsText(f)}
 async function exportX(){
   if(!window.ExcelJS)return alert('Excel kütüphanesi yüklenemedi.');
   const wb=new ExcelJS.Workbook(),ms=M(),thin={style:'thin',color:{argb:'FFBFC9D4'}},bd={top:thin,left:thin,bottom:thin,right:thin};

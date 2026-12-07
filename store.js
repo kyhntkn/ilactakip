@@ -12,12 +12,13 @@
 //   siparis_kilit.json           düzenleme kilidi (kim, hangi bilgisayar; ~15 sn'de bir tazelenir)
 //   siparis_istek.json           "düzenleme hakkını iste" isteği
 //   kayit_defteri.txt            kim, ne zaman kaydetti / düzenlemeyi aldı-bıraktı
-//   yedekler/                    sürüm, günlük ve çakışma yedekleri
+//   yedekler/                    sürüm, günlük ve çakışma yedekleri (JSON) + günlük SQL yedeği (sql_gunluk_YYYYAAGG.db)
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const SqliteYedek = require('./app/sqlite-yedek.js');
 
 const SHARED_NAME = 'siparis_verileri_ortak.json';
 const LOCK_NAME = 'siparis_kilit.json';
@@ -31,10 +32,11 @@ const DEFAULT_T = {
   stale: 90000,       // bu kadar süre tazelenmeyen kilit "terk edilmiş" sayılır
   reqAnswer: 120000,  // düzenleme isteğine cevap verilmezse kilit bu süre sonra bırakılır
   reqMaxAge: 300000,  // bundan eski istekler yok sayılır
-  bakEvery: 10 * 60 * 1000
+  bakEvery: 10 * 60 * 1000,
+  dbEvery: 60 * 60 * 1000   // günlük SQL (.db) yedeği en fazla saatte bir yenilenir
 };
-const KEEP_LOCAL = { yedek_: 40, gunluk_: 90, yerel_onceki_: 20, cakisma_: 50 };
-const KEEP_SHARED = { surum_: 200, gunluk_: 180, cakisma_: 100, ortak_onceki_: 50, bozuk_: 20 };
+const KEEP_LOCAL = { yedek_: 40, gunluk_: 90, yerel_onceki_: 20, cakisma_: 50, sql_gunluk_: 60 };
+const KEEP_SHARED = { surum_: 200, gunluk_: 180, cakisma_: 100, ortak_onceki_: 50, bozuk_: 20, sql_gunluk_: 180 };
 
 const pad = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -116,7 +118,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   const st = {
     mode: 'local', env: null, err: null, notice: null,
     shared: { state: 'off', at: null }, lock: null, req: null,
-    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastBeat: 0, beatNo: 0, prompting: false
+    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastShDb: 0, lastLocDb: 0, lastBeat: 0, beatNo: 0, prompting: false
   };
   let epoch = 1, q = Promise.resolve(), timer = null, polling = false, stopped = false, latestJson = null;
 
@@ -152,6 +154,20 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     await op(writeAtomic(path.join(shBak(), name), text));
     await prune(shBak(), prefix, KEEP_SHARED).catch(() => {});
   }
+  // Kayıt zarfından SQLite veritabanı (.db) üret. Hata JSON yedeğini asla engellemez; sadece kayıt defterine yazılır.
+  function toDb(env) { return Buffer.from(SqliteYedek.olustur(JSON.parse(env.json), env.meta)); }
+  async function dbLocal(env, day) {
+    if (Date.now() - st.lastLocDb < T.dbEvery) return;
+    st.lastLocDb = Date.now();
+    try { await fsp.mkdir(bakDir, { recursive: true }); await writeAtomic(path.join(bakDir, 'sql_gunluk_' + day + '.db'), toDb(env)); await prune(bakDir, 'sql_gunluk_', KEEP_LOCAL).catch(() => {}); }
+    catch (e) { st.lastLocDb = 0; }
+  }
+  async function dbShared(env, day) {
+    if (Date.now() - st.lastShDb < T.dbEvery) return;
+    st.lastShDb = Date.now();
+    try { await bakShared(toDb(env), 'sql_gunluk_' + day + '.db', 'sql_gunluk_'); }
+    catch (e) { st.lastShDb = 0; await log('SQL (.db) yedeği yazılamadı: ' + e.message); }
+  }
   // Yerel dosyanın bir önceki sürümünü en fazla 10 dakikada bir yedekle
   async function rotateLocal() {
     const now = Date.now();
@@ -163,6 +179,8 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     await fsp.writeFile(path.join(bakDir, 'yedek_' + s + '.json'), prev, 'utf8');
     await fsp.writeFile(path.join(bakDir, 'gunluk_' + s.slice(0, 8) + '.json'), prev, 'utf8');
     await prune(bakDir, 'yedek_', KEEP_LOCAL).catch(() => {}); await prune(bakDir, 'gunluk_', KEEP_LOCAL).catch(() => {});
+    let env = null; try { env = parseEnv(prev); } catch (e) {}
+    if (env) await dbLocal(env, s.slice(0, 8));
   }
   // Ortak dosyanın üzerine yazmadan önce mevcut hâlini en fazla 10 dakikada bir ortak yedeklere al
   async function rotateShared(cur) {
@@ -172,6 +190,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     const s = stamp();
     await bakShared(cur.text, 'surum_' + s + '_r' + (cur.meta.rev || 0) + '.json', 'surum_');
     await bakShared(cur.text, 'gunluk_' + s.slice(0, 8) + '.json', 'gunluk_');
+    await dbShared(cur, s.slice(0, 8));
   }
   async function log(what) {
     if (!cfg.sharedDir) return;

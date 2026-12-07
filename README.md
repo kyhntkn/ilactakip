@@ -10,6 +10,7 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
   - Dosya: `siparis_verileri.json` — program içinde **Dosya → Veri klasörünü aç** ile açılır.
   - Windows'ta genelde: `%APPDATA%\İlaç Sipariş Takip\veri\`
 - **Otomatik yedek:** En sık 10 dakikada bir önceki sürüm `yedekler` klasörüne alınır (son 40 adet) + her güne ait bir günlük yedek (son 90 gün). **Dosya → Yedekler klasörünü aç.**
+- **SQL (SQLite) yedek:** Her gün bir `sql_gunluk_YYYYAAGG.db` veritabanı yedeği de yazılır (yerelde son 60, ortak klasörde son 180 gün; en sık saatte bir yenilenir). *Yedek / Rapor → SQL yedek al (.db)* ile elle de alınabilir; *Yedekten geri yükle* `.json` ve `.db` dosyalarını kabul eder. Dosya standart SQLite'tır: "DB Browser for SQLite" ile açılıp SQL sorgusu yazılabilir, Excel / Power BI ile bağlanılabilir. Tablolar: `musteriler`, `urunler`, `siparisler`, `siparis_12ay`, `butce`, `revize_butce`, `fiili`, `seriler`, `faturalar`, `siparis_arsivi`, `bilgi`; tam veri `ham_veri` tablosundadır (geri yükleme buradan yapılır).
 - **Çevrimdışı çalışır:** Excel kütüphaneleri programın içindedir; internet gerekmez.
 - **Ortak alanda çok kullanıcılı çalışma (şirket ağı):** *Yedek / Rapor* sekmesi → **Ortak klasör seç…** ile ağdaki paylaşım klasörünü seçin (ör. `\\sunucu\paylasim\IlacSiparis`). Her kullanıcı kendi bilgisayarında aynı klasörü seçer.
   - **Asıl kayıt ortak klasördedir.** Bilgisayardaki dosya yalnızca son görülen verinin önbelleğidir.
@@ -32,7 +33,7 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
   | `siparis_kilit.json` | Düzenleme kilidi (kim düzenliyor) — elle silmeyin |
   | `siparis_istek.json` | Bekleyen düzenleme isteği |
   | `kayit_defteri.txt` | Kayıt geçmişi |
-  | `yedekler/` | `surum_`, `gunluk_`, `cakisma_`, `ortak_onceki_`, `bozuk_` yedekleri |
+  | `yedekler/` | `surum_`, `gunluk_`, `cakisma_`, `ortak_onceki_`, `bozuk_` yedekleri (JSON) ve `sql_gunluk_` SQL yedekleri (.db) |
 
   **1.0.x'ten geçiş:** Ortak klasör zaten seçiliyse ayar korunur, eski ortak dosya okunur ve ilk kayıtta yeni biçime geçer. Tüm kullanıcıların **aynı anda 1.1.0'a geçmesi** gerekir; eski sürüm kilide uymaz.
 - **Taşınabilir sürüm:** `IlacSiparisTakip-Tasinabilir-*.exe` kurulum gerektirmez; ortak bir klasöre/USB'ye konup oradan çalıştırılabilir.
