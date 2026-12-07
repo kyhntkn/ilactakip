@@ -59,5 +59,9 @@ contextBridge.exposeInMainWorld('desktop', {
   kulRol: (u, r) => inv('kul:rol', u, r),
   kulSil: u => inv('kul:sil', u),
   kurtarmaYenile: () => inv('kul:kurtarmaYenile'),
-  yedekAc: (name, bytes) => inv('yedek:ac', name, bytes)
+  yedekAc: (name, bytes) => inv('yedek:ac', name, bytes),
+  // işlem kaydı
+  islemEkle: (tur, ozet) => inv('islem:ekle', tur, ozet),
+  islemListe: f => inv('islem:liste', f),
+  islemKontrol: () => inv('islem:kontrol')
 });

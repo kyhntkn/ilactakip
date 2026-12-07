@@ -116,7 +116,7 @@ async function readEnv(file, crypt = null, allowPlain) {
   return parseEnv(text, mtime, crypt, allowPlain);
 }
 
-function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true }) {
+function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null }) {
   const T = { ...DEFAULT_T, ...(timing || {}) };
   const me = identity || ident();
   const session = crypto.randomUUID();
@@ -217,6 +217,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   }
   async function log(what) {
     if (!cfg.sharedDir) return;
+    if (islem && islem.olay) { try { islem.olay(what); } catch (e) {} }
     const line = new Date().toLocaleString('tr-TR') + '\t' + me.by + '\t' + what + '\n';
     await op(fsp.appendFile(S(LOG_NAME), line, 'utf8')).catch(() => {});
   }
@@ -449,6 +450,8 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
       await rotateLocal().catch(() => {});
       await writeAtomic(LOCAL, env.text);
     } catch (e) { st.err = 'Yerel kayıt hatası: ' + e.message; push(); return status(); }
+    // İşlem kaydı: bir önceki kayda göre ne değişti (yalnızca bu bilgisayardan yapılan kayıtlar)
+    if (islem && islem.veriKaydi) { try { islem.veriKaydi(st.env ? st.env.json : null, json); } catch (e) {} }
     st.err = null; st.env = env;
     if (cfg.sharedDir) {
       if (!cfg.pending) { cfg.pending = { baseId: cfg.sharedId }; await saveCfg(); }

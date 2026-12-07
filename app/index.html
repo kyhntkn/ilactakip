@@ -136,7 +136,7 @@ const RO_TABS=['yukle','manuel','tanim','urun','sil'];
 // Roller: yönetici her şeyi yapar; kullanıcı veri girişi ve raporlar; izleyici yalnızca görüntüler (salt okunur).
 // Ayrıca ana süreç de denetler: izleyici kaydedemez, klasör/yedek/kullanıcı işlemleri yalnızca yöneticiye açıktır.
 const OT=window.desktop.oturum,ADMIN=OT.rol==='yonetici',IZLEYICI=OT.rol==='izleyici';
-const ADM_TABS=['yukle','forecast','sil','kullanicilar'];
+const ADM_TABS=['yukle','forecast','sil','kullanicilar','islemler'];
 const ADM_FN=['upload','upload12','wipe','delArc','restore','backup','backupDb','fcStart','fcSetEl','fcManual','fcNoChange','fcNoChangeRest','fcApprove','fcUnapprove','fcClear','fcCancel','fcPublish','fcUpload','fcEsik'];
 const ADM_RE=new RegExp('\\b('+ADM_FN.join('|')+')\\(');
 function admMsg(){roMsg('Bu işlem yalnızca yöneticiler içindir.')}
@@ -833,7 +833,7 @@ function closeMenu(){MENU=false;const pn=document.getElementById('menuPanel');if
 document.addEventListener('click',e=>{if(MENU&&!(e.target.closest&&e.target.closest('#tabs')))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MENU)closeMenu()});
 function tabs(){
-  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['kullanicilar','Kullanıcılar']].filter(x=>!(RO&&RO_TABS.includes(x[0]))&&(ADMIN||!ADM_TABS.includes(x[0])));
+  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!(RO&&RO_TABS.includes(x[0]))&&(ADMIN||!ADM_TABS.includes(x[0])));
   const curLabel=((t.find(x=>x[0]===T)||['',''])[1])+(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)?' — '+esc(cname(cur)):'');
   $('#tabs').innerHTML=`<button class="hamb" onclick="toggleMenu(event)" aria-label="Menü">☰ Menü</button><span class="curtab">${curLabel}</span><div id="menuPanel" class="${MENU?'open':''}">${t.map(([k,l])=>k==='musteri'?menuCustGroup(l):`<button class="${T===k?'on':''}" onclick="T='${k}';MENU=false;render()">${l}</button>`).join('')}</div>`;}
 
@@ -914,7 +914,7 @@ function ord12Card(){
   <input type="file" id="o12f" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload12()">12 aylık siparişi yükle</button></div>
   <div class="hint">Kayıtlı kalem sayısı: ${cnt}</div></div>`}
 function upload12(){
-  const f=$('#o12f').files[0];if(!f)return alert('Dosya seçin');
+  const f=$('#o12f').files[0];if(!f)return alert('Dosya seçin');islemNot('Yükleme','12 aylık sipariş Excel\'i yüklendi: '+f.name);
   const sm=0,sy=+$('#o12y').value;
   const num=v=>{if(typeof v==='number')return v;let t=String(v).trim().replace(/\s/g,'');if(!t)return 0;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');return parseFloat(t)||0};
   const rd=new FileReader();rd.onload=e=>{try{
@@ -1009,7 +1009,7 @@ function vYukle(){
 
 function upload(o){o=o||{};
   const f=o.file||($('#ufile')&&$('#ufile').files[0]);if(!f)return alert('Dosya seçin');
-  const type=o.type||$('#utype').value,bud=type==='budget'||type==='revize',tgt=type==='revize'?'revize':'budget',NM=bud?12:N;
+  const type=o.type||$('#utype').value;islemNot('Yükleme','Excel yüklendi ('+({orders:'sipariş / forecast',budget:'bütçe',revize:'revize bütçe'}[type]||type)+(o.only?', '+cname(o.only):'')+'): '+f.name);const bud=type==='budget'||type==='revize',tgt=type==='revize'?'revize':'budget',NM=bud?12:N;
   const rd=new FileReader();rd.onload=e=>{try{
     migrateBudget();migrateOrders();
     const wb=XLSX.read(e.target.result,{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
@@ -1190,6 +1190,7 @@ function fcPublish(){if(!S.fc)return;const cs=S.customers,pend=cs.filter(c=>!fcR
   const by={},ks=new Set(fcKeys());on.forEach(c=>{by[c.id]=JSON.parse(JSON.stringify(fcD(c.id).items||[]));by[c.id].forEach(it=>Object.keys(it.v||{}).forEach(k=>ks.add(k)))});
   S.fcLast={ts:new Date().toISOString(),start:st,onay:on.length,degisimyok:keep};S.fc=null;
   applyOrders(by,[...ks],{y:st.y,m:st.m},'Forecast onayı — '+new Date().toLocaleString('tr-TR'));
+  islemNot('Forecast','Forecast canlıya aktarıldı: '+on.length+' müşteri güncellendi'+(keep?', '+keep+' müşteri aynen kaldı':''));
   alert('Forecast canlıya aktarıldı: '+on.length+' müşteri güncellendi'+(keep?', '+keep+' müşteri aynen kaldı':'')+'.\nÖnceki sürüm arşivlendi; farklar "Sipariş Değişiklikleri" sekmesinde.');
   T='degisim';render()}
 function vForecast(){
@@ -1298,6 +1299,7 @@ function vSil(){
 function wipe(){
   const lab=DS==='all'?'TÜM müşterilerin':cname(DS)+' müşterisinin';
   if(!confirm(lab+' '+TL[DT]+' verileri silinsin mi? Bu işlem geri alınamaz.'))return;
+  islemNot('Veri silme',lab+' '+TL[DT]+' verileri silindi');
   const cs=DS==='all'?S.customers.map(c=>c.id):[DS];
   cs.forEach(c=>(DT==='all'?['orders','ordB','ord12','budget','revize','actual']:(DT==='orders'?['orders','ordB','ord12']:[DT])).forEach(t=>{if(S[t])delete S[t][c]}));if(DT==='actual'||DT==='all')cs.forEach(c=>delete S.series[c]);save();render();}
 function delItem(i){
@@ -1350,7 +1352,7 @@ function vDetay(c){const mk=selMK(),l=serDetail(c).filter(x=>x.mk===mk);if(!l.le
   let tq=0,tt=0;l.forEach(x=>{tq+=x.q;tt+=x.t;r+=`<tr><td class="l">${esc(x.ay)}</td><td class="l">${esc(x.name)}</td><td class="l">${esc(x.code)}</td><td>${x.seri}</td><td>${fq(x.q)}</td><td>${fmt2(x.t)}</td><td class="l">${esc(x.p)}</td><td class="l">${fdate(x.d)}</td><td class="l" style="white-space:normal">${esc(x.n)}</td></tr>`});
   r+=`<tr class="t"><td class="l" colspan="4">TOPLAM</td><td>${fq(tq)}</td><td>${fmt2(tt)}</td><td colspan="3"></td></tr>`;
   return r+'</table></div>'}
-function printRep(kind){
+function printRep(kind){islemNot('Çıktı','PDF / yazdırma: '+(kind==='genel'?'genel rapor':kind==='hepsi'?'tüm müşteriler':'müşteri: '+cname(kind)));
   const sv=[T,cur],pb='<div style="page-break-before:always"></div>';
   const yr=compareYear||(S.start?S.start.y:new Date().getFullYear());
   const per=id=>{cur=id;return vMusteri(true)+cmp(annualCompare(entries(id),yr),yr)+vDetay(id)};
@@ -1359,9 +1361,9 @@ function printRep(kind){
   window.onafterprint=()=>{[T,cur]=sv;render();window.onafterprint=null};
   setTimeout(()=>print(),100);}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-function backup(){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.json')}
+function backup(){islemNot('Yedek','Şifresiz JSON yedeği indirildi');dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.json')}
 function backupDb(){if(!window.SqliteYedek)return alert('SQL yedek modülü yüklenemedi.');
-  try{dl(new Blob([SqliteYedek.olustur(S,{savedAt:new Date().toISOString()})],{type:'application/vnd.sqlite3'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.db')}catch(e){alert('SQL yedek oluşturulamadı: '+e.message)}}
+  try{islemNot('Yedek','Şifresiz SQL (.db) yedeği indirildi');dl(new Blob([SqliteYedek.olustur(S,{savedAt:new Date().toISOString()})],{type:'application/vnd.sqlite3'}),'siparis_yedek_'+new Date().toISOString().slice(0,10)+'.db')}catch(e){alert('SQL yedek oluşturulamadı: '+e.message)}}
 function restore(f){if(!f)return;const isDb=/\.(db|sqlite3?)$/i.test(f.name),r=new FileReader();
   r.onload=async e=>{let d;
     try{if(DESK){const x=await desktop.yedekAc(f.name,new Uint8Array(e.target.result));if(x&&x.hata)throw new Error(x.hata);d=JSON.parse(x.json)}
@@ -1370,9 +1372,9 @@ function restore(f){if(!f)return;const isDb=/\.(db|sqlite3?)$/i.test(f.name),r=n
       if(!d||!Array.isArray(d.customers))throw new Error('Dosyada uygulama verisi bulunamadı')}
     catch(x){alert('Geçersiz yedek dosyası'+(x&&x.message?': '+x.message:''));return}
     if(!confirm('"'+f.name+'" yedeği yüklenecek ve mevcut verinin yerine geçecek ('+d.customers.length+' müşteri). Devam edilsin mi?'))return;
-    S=d;fixS();save();cur=null;alert('Yedek yüklendi');render()};
+    islemNot('Geri yükleme','Yedekten geri yüklendi: '+f.name+' ('+d.customers.length+' müşteri)');S=d;fixS();save();cur=null;alert('Yedek yüklendi');render()};
   if(DESK||isDb)r.readAsArrayBuffer(f);else r.readAsText(f)}
-async function exportX(){
+async function exportX(){islemNot('Çıktı','Excel raporu alındı');
   if(!window.ExcelJS)return alert('Excel kütüphanesi yüklenemedi.');
   const wb=new ExcelJS.Workbook(),ms=M(),thin={style:'thin',color:{argb:'FFBFC9D4'}},bd={top:thin,left:thin,bottom:thin,right:thin};
   const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}}),fk=(a,b)=>b?(a-b)/b*100:null;
@@ -1505,6 +1507,37 @@ async function kurtarmaYenile(){if(!confirm('Yeni bir kurtarma anahtarı oluştu
   const o=modalAc(`<h3>Yeni kurtarma anahtarı</h3><p>Bu anahtar <b>yalnızca şimdi bir kez</b> gösterilir. Kâğıda yazıp kasada saklayın.</p><div class="kodkutu">${esc(kod)}</div>
     <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="kOk"> Güvenli bir yere kaydettim</label><div class="row" style="margin-top:8px"><button class="pr" id="kKap" disabled>Kapat</button></div>`);
   o.querySelector('#kOk').onchange=e=>{o.querySelector('#kKap').disabled=!e.target.checked};o.querySelector('#kKap').onclick=()=>o.remove()}
+// ── İşlem kaydı (yalnızca yönetici görür; herkesin işlemleri kaydedilir) ──
+function islemNot(tur,ozet){if(DESK&&desktop.islemEkle)desktop.islemEkle(tur,ozet).catch(()=>{})}
+let IK=null,IKH=null,IKF={bas:'',bit:'',kullanici:'',tur:'',ara:''},IKK=null;
+async function ikYukle(){IKH=null;const r=await desktop.islemListe(IKF);if(r&&r.hata){IKH=r.hata;IK=null}else IK=r;if(T==='islemler')render()}
+async function ikKontrol(){IKK={yukleniyor:true};render();const r=await desktop.islemKontrol();IKK=r&&r.hata?{hata:r.hata}:r;render()}
+function ikFiltre(k,v){IKF[k]=v;IK=null;ikYukle()}
+function vIslemler(){
+  if(!IK&&!IKH){ikYukle();return '<div class="card">Yükleniyor…</div>'}
+  if(IKH)return `<div class="card"><p class="neg">${esc(IKH)}</p><button onclick="IKH=null;ikYukle()">Tekrar dene</button></div>`;
+  const sel=(k,arr)=>`<select onchange="ikFiltre('${k}',this.value)"><option value="">Tümü</option>${arr.map(x=>`<option ${IKF[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  let ks=IKK?(IKK.yukleniyor?'<span class="hint">Kontrol ediliyor…</span>':IKK.hata?`<span class="neg">${esc(IKK.hata)}</span>`
+    :IKK.sorunlar.length?`<div class="neg"><b>⚠ ${IKK.sorunlar.length} sorun bulundu</b> (${IKK.dosya} dosya, ${IKK.satir} kayıt):<ul>${IKK.sorunlar.slice(0,50).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`
+    :`<span class="pos"><b>✔ Kayıtlar sağlam</b> — ${IKK.dosya} dosya, ${IKK.satir} kayıt; silinmiş ya da değiştirilmiş satır yok.</span>`):'';
+  let r=`<div class="card romuaf"><h3>İşlem kaydı</h3><p class="hint">Kim, ne zaman, hangi bilgisayardan, neyi değiştirdi. Kayıtlar şifreli ve birbirine zincirlidir: arada bir satır silinir ya da değiştirilirse <b>Bütünlük kontrolü</b> bunu gösterir. Ortak klasördeki kayıt dosyası silinirse, yazan bilgisayardaki kopyadan geri yazılır ve kayda uyarı düşülür.</p>
+  <div class="row"><label>Başlangıç <input type="date" value="${esc(IKF.bas)}" onchange="ikFiltre('bas',this.value)"></label><label>Bitiş <input type="date" value="${esc(IKF.bit)}" onchange="ikFiltre('bit',this.value)"></label>
+  <label>Kullanıcı ${sel('kullanici',IK.kullanicilar)}</label><label>İşlem ${sel('tur',IK.turler)}</label>
+  <label>Ara <input type="text" value="${esc(IKF.ara)}" placeholder="ürün, müşteri, parti no…" onchange="ikFiltre('ara',this.value)"></label>
+  <button onclick="IK=null;ikYukle()">⟳ Yenile</button><button onclick="ikExcel()">Excel'e aktar</button><button onclick="ikKontrol()">Bütünlük kontrolü</button></div>${ks}
+  <p class="hint">${IK.toplam>IK.kayitlar.length?`Son ${IK.kayitlar.length} kayıt gösteriliyor (toplam ${IK.toplam}); daraltmak için tarih / kullanıcı seçin.`:IK.toplam+' kayıt.'}</p>
+  <table><tr><th class="l">Tarih</th><th class="l">Kullanıcı</th><th class="l">Rol</th><th class="l">Bilgisayar</th><th class="l">İşlem</th><th class="l">Ne yapıldı</th></tr>`;
+  IK.kayitlar.forEach(x=>{const a=x.ayrinti||[];r+=`<tr><td class="l">${fdt(x.ts)}</td><td class="l">${esc(x.ad)} <span class="fcsub">${esc(x.u)}</span></td><td class="l">${esc(x.rol||'')}</td><td class="l">${esc(x.host)}</td><td class="l">${x.tur==='Uyarı'?'<span class="neg"><b>Uyarı</b></span>':esc(x.tur)}</td>
+    <td class="l" style="white-space:normal;min-width:320px">${a.length>1?`<details><summary>${esc(x.ozet)}</summary><ul style="margin:4px 0 0 0;padding-left:18px">${a.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:esc(x.ozet)}</td></tr>`});
+  if(!IK.kayitlar.length)r+=`<tr><td class="l" colspan="6">Kayıt yok.</td></tr>`;
+  return r+'</table></div>'}
+async function ikExcel(){if(!window.ExcelJS)return alert('Excel kütüphanesi yüklenemedi.');
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('İşlem kaydı');
+  ws.columns=[{header:'Tarih',width:20},{header:'Kullanıcı adı',width:16},{header:'Ad soyad',width:22},{header:'Rol',width:12},{header:'Bilgisayar',width:16},{header:'İşlem',width:18},{header:'Özet',width:60},{header:'Ayrıntı',width:100}];
+  ws.getRow(1).font={bold:true};
+  IK.kayitlar.forEach(x=>ws.addRow([new Date(x.ts).toLocaleString('tr-TR'),x.u,x.ad,x.rol||'',x.host,x.tur,x.ozet,(x.ayrinti||[]).join('\n')]));
+  ws.getColumn(8).alignment={wrapText:true,vertical:'top'};
+  const buf=await wb.xlsx.writeBuffer();dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'islem_kaydi_'+new Date().toISOString().slice(0,10)+'.xlsx');islemNot('Çıktı','İşlem kaydı Excel\'e aktarıldı')}
 function admDecorate(){if(ADMIN)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(ADM_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else{el.disabled=true;const l=el.closest('label');if(l)l.style.display='none'}}})}
@@ -1513,7 +1546,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{if(el.closest('.romuaf'))return;const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{if(el.closest('.romuaf'))return;el.disabled=true;el.readOnly=true})}
-function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar})[T]();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler})[T]();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();

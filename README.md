@@ -11,6 +11,8 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
 - **Tüm veri şifreli:** ortak veri dosyası, bilgisayardaki önbellek ve **otomatik yedeklerin hepsi** (JSON ve `sql_gunluk_….db.sifreli`) AES-256-GCM ile şifrelenir. Klasöre erişen ama hesabı olmayan biri dosyaları açamaz. Yöneticinin *Yedek / Rapor* ekranından elle aldığı JSON / SQL (.db) yedekleri ise **şifresizdir** (DB Browser ile açılabilsin diye).
 - **Anahtar yapısı:** Veri, rastgele bir veri anahtarıyla şifrelenir; bu anahtar her kullanıcının kendi şifresiyle korunan anahtarına ayrı ayrı sarılır (X25519 + scrypt). Kullanıcı listesi ve roller yönetici imzasıyla (Ed25519) korunur; dosyayı elle değiştirip kendini yönetici yapma ya da kullanıcı dosyasını başka biriyle değiştirme girişimi fark edilir ve giriş reddedilir. **Kullanıcı silinince veri anahtarı yenilenir** ve veri yeni anahtarla yeniden şifrelenir.
 - **Geçiş (1.1.x → bu sürüm):** İlk yönetici oluşturulunca mevcut şifresiz veri ve yedekler şifrelenir, şifresiz kopyalar silinir. Diğer bilgisayarlarda ilk girişte o bilgisayardaki şifresiz kopyalar da şifrelenir. ⚠ **Tüm bilgisayarlar aynı anda güncellenmeli**; eski sürüm şifreli dosyayı göremez.
+- **İşlem kaydı** (menü → *İşlem Kaydı*, yalnızca yönetici görür): kim, ne zaman, hangi bilgisayardan, neyi değiştirdi. Veri değişiklikleri hücre düzeyinde ("Sipariş · Müşteri · Ürün · Ay: eski → yeni", seri / fatura / parti no, ürün tanımı, notlar, forecast durumları), oturum açma/kapama, düzenleme hakkı, kullanıcı yönetimi, yedek indirme / geri yükleme, Excel / PDF çıktısı, Excel yükleme, forecast canlıya aktarma, veri silme. Tarih / kullanıcı / işlem türü / metin ile süzülür, Excel'e aktarılır.
+  - Yer: ortak klasörde `islem_kaydi/YYYY-AA/<kullanıcı>@<bilgisayar>.log`. Satırlar **şifreli** ve **zincirlidir** (her satır bir öncekinin özetini taşır): satır silme / değiştirme **Bütünlük kontrolü** ile görülür. Her bilgisayar kendi satırlarının kopyasını da tutar; ortak dosya silinir ya da kısaltılırsa bir sonraki yazmada kopyadan geri yazılır ve kayda **Uyarı** düşülür.
 - **Tarayıcı sürümü kapatıldı:** Veriler şifreli olduğu için program yalnızca masaüstü uygulamasıyla çalışır.
 - **Sınırlar:** Sunucu olmadığından denetimler kullanıcının bilgisayarında yapılır; hem klasöre yazma izni hem geçerli bir hesabı olan teknik bilgili biri veriyi bozabilir (ama hesabı olmayan biri okuyamaz). Klasör iznini BT'nin yalnızca bu programı kullanan kişilere vermesi yine gereklidir. Tüm yönetici şifreleri **ve** kurtarma anahtarı aynı anda kaybolursa veri kurtarılamaz.
 
@@ -87,6 +89,7 @@ Kendi ikonunuzu kullanacaksanız bu üç dosyayı aynı adlarla değiştirin (PN
 | `app/sqlite-yedek.js` | Bağımlılıksız SQLite (.db) yedek yazıcı/okuyucu |
 | `main.js`, `preload.js` | Pencere, menü, giriş akışı, rol denetimi, kapanışta kaydetme, güvenli köprü |
 | `guvenlik.js` | Kullanıcılar, roller, şifreler, anahtar sarma/yenileme, imza (anahtarlar yalnızca ana süreçte) |
+| `islem.js` | İşlem kaydı: değişiklikleri okunur satırlara çevirme, şifreli zincirli kayıt, bütünlük kontrolü |
 | `store.js` | Şifreli kayıt, yedek, ortak klasör, düzenleme kilidi ve devir mantığı; eski şifresiz dosyaların şifrelenmesi |
 | `scripts/copy-vendor.js` | Excel kütüphanelerini uygulamaya gömer (çevrimdışı için) |
 | `build/` | Uygulama ikonları |

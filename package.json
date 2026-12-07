@@ -35,6 +35,7 @@
       "preload.js",
       "store.js",
       "guvenlik.js",
+      "islem.js",
       "app/**/*",
       "build/icon.png",
       "package.json"
