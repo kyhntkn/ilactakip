@@ -4,73 +4,108 @@
 <script src="vendor/xlsx.bundle.js"></script>
 <script src="vendor/exceljs.min.js"></script>
 <style>
-*{box-sizing:border-box}body{font:14px system-ui,Segoe UI,Arial;margin:0;background:#f4f6f8;color:#1c2630}
-header{background:#12355b;color:#fff;padding:12px 18px;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root{color-scheme:light;
+--bg:#f4f6f8;--card:#fff;--tx:#1c2630;--mut:#5b6b7a;--mut2:#8a97a6;--bd:#d8dee4;--bd2:#e1e6eb;--th:#e8eef4;--tot:#f1f5f9;
+--in:#fff;--inbd:#b9c4cf;--pri:#12355b;--hdr:#12355b;--acc:#12355b;--hb:#fff;--hbt:#12355b;--pos:#1f7a4d;--neg:#b3261e;--grn:#1f7a4d;
+--ro:#e8eef4;--kpi:#f5f8fb;--warnbg:#fff7e0;--grid:#eef2f6;--sh:rgba(0,0,0,.18);
+--mv-bg:#fff4d6;--mv-bd:#e8cf8a;--mv-tx:#4a3800;--me-bg:#e3f4ea;--me-bd:#a9d8bb;--me-tx:#14532d;
+--nv-row:#eef4fc;--nv-cur:#dbe8f7;--nv-hd:#c4daf3;--nv-out:#1a73e8;--big:#fde7c2}
+@media screen{html[data-theme=dark]{color-scheme:dark;
+--bg:#0f1720;--card:#17212c;--tx:#e3e9ef;--mut:#9aa9b8;--mut2:#7d8b99;--bd:#2a3744;--bd2:#263240;--th:#1f2d3b;--tot:#1c2834;
+--in:#101922;--inbd:#3a4a5a;--pri:#2f6db3;--hdr:#0b2440;--acc:#8fbef0;--hb:#e3e9ef;--hbt:#0b2440;--pos:#4cc38a;--neg:#ff7b72;--grn:#23885a;
+--ro:#22303e;--kpi:#1c2834;--warnbg:#3a2f12;--grid:#2a3744;--sh:rgba(0,0,0,.5);
+--mv-bg:#3a2f12;--mv-bd:#6b5520;--mv-tx:#f3dfa6;--me-bg:#12301f;--me-bd:#245a3a;--me-tx:#b9ebcf;
+--nv-row:#1b2a39;--nv-cur:#24384d;--nv-hd:#2c4a6a;--nv-out:#5aa2ff;--big:#4a3912}
+/* koyu temada grafik renkleri */
+html[data-theme=dark] svg [fill="#1c2630"]{fill:var(--tx)}html[data-theme=dark] svg [fill="#5b6b7a"]{fill:var(--mut)}
+html[data-theme=dark] svg [stroke="#eef2f6"],html[data-theme=dark] svg [stroke="#e8eef4"]{stroke:var(--grid)}
+html[data-theme=dark] svg [fill="#eef2f6"]{fill:var(--grid)}html[data-theme=dark] svg [stroke="#fff"]{stroke:var(--card)}
+html[data-theme=dark] svg [fill="#12355b"]{fill:#5b9bd5}html[data-theme=dark] i[style*="#12355b"]{background:#5b9bd5!important}}
+*{box-sizing:border-box}body{font:14px system-ui,Segoe UI,Arial;margin:0;background:var(--bg);color:var(--tx)}
+header{background:var(--hdr);color:#fff;padding:12px 18px;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sv{font-size:12px;font-weight:400;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sv .bad{background:#b3261e;border-radius:4px;padding:2px 6px}.sv .hbtn{padding:3px 8px;font-size:12px}
-header .hbtn{background:#fff;color:#12355b;font-weight:600;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header .hbtn{background:var(--hb);color:var(--hbt);font-weight:600;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+header .hr{display:flex;gap:8px;align-items:center}
+header select#temaSel{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);font-size:13px;padding:5px 8px}
+header select#temaSel option{color:var(--tx);background:var(--card)}
+nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
 nav button{white-space:nowrap;padding:7px 14px;border-radius:6px}
 nav#tabs{position:relative}
-.hamb{background:#12355b;color:#fff;border-color:#12355b;font-weight:600}
-.curtab{font-weight:600;color:#12355b;margin-left:6px}
-#menuPanel{display:none;position:absolute;top:100%;left:18px;z-index:50;background:#fff;border:1px solid #d8dee4;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;min-width:250px;flex-direction:column;gap:4px}
+.hamb{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.curtab{font-weight:600;color:var(--acc);margin-left:6px}
+#menuPanel{display:none;position:absolute;top:100%;left:18px;z-index:50;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px var(--sh);padding:8px;min-width:250px;flex-direction:column;gap:4px}
 #menuPanel.open{display:flex}
 #menuPanel button{text-align:left;width:100%}
-
-
-#custSub{display:none;flex-direction:column;gap:4px;margin:2px 0 6px 14px;max-height:260px;overflow:auto;border-left:3px solid #d8dee4;padding-left:8px}
+#custSub{display:none;flex-direction:column;gap:4px;margin:2px 0 6px 14px;max-height:260px;overflow:auto;border-left:3px solid var(--bd);padding-left:8px}
 #custSub.open{display:flex}
 nav b{margin-right:4px}
-button,select,input[type=text]{font:inherit;padding:6px 12px;border:1px solid #b9c4cf;border-radius:6px;background:#fff;cursor:pointer}
-button.on{background:#12355b;color:#fff;border-color:#12355b}button.pr{background:#1f7a4d;color:#fff;border-color:#1f7a4d}button.dn{color:#b3261e}
-main{padding:16px 18px}.card{background:#fff;border:1px solid #d8dee4;border-radius:8px;padding:14px;margin-bottom:16px;overflow-x:auto}
+button,select,input[type=text]{font:inherit;padding:6px 12px;border:1px solid var(--inbd);border-radius:6px;background:var(--in);color:var(--tx);cursor:pointer}
+input,textarea{color:var(--tx);background:var(--in)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.on{background:var(--pri);color:#fff;border-color:var(--pri)}button.pr{background:var(--grn);color:#fff;border-color:var(--grn)}button.dn{color:var(--neg)}
+main{padding:16px 18px}.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:16px;overflow-x:auto}
 h3{margin:0 0 10px}table{border-collapse:collapse;width:100%;white-space:nowrap}
-th,td{border:1px solid #e1e6eb;padding:4px 8px;text-align:right}th{background:#e8eef4;position:sticky;top:0}
-td.l,th.l{text-align:left}tr.t td{font-weight:700;background:#f1f5f9}.pos{color:#1f7a4d}.neg{color:#b3261e}
-td input{width:70px;text-align:right;padding:2px 4px;border:1px solid #ccd}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.hint{color:#5b6b7a;font-size:13px}
-input.sumro{background:#e8eef4;color:#1c2630}
-table.fatt{width:auto;margin:0 0 0 8px;border-left:3px solid #b9c7d6}table.fatt th,table.fatt td{font-size:13px;padding:3px 6px}
+th,td{border:1px solid var(--bd2);padding:4px 8px;text-align:right}th{background:var(--th);position:sticky;top:0}
+td.l,th.l{text-align:left}tr.t td{font-weight:700;background:var(--tot)}.pos{color:var(--pos)}.neg{color:var(--neg)}
+td input{width:70px;text-align:right;padding:2px 4px;border:1px solid var(--inbd)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.hint{color:var(--mut);font-size:13px}
+input.sumro{background:var(--ro);color:var(--tx)}
+table.fatt{width:auto;margin:0 0 0 8px;border-left:3px solid var(--inbd)}table.fatt th,table.fatt td{font-size:13px;padding:3px 6px}
+/* aktif hücre / satır / sütun vurgusu */
+#app td{outline:none}
+#app td.nv-row,#app td.nv-col{background:var(--nv-row)}
+#app td.nv-rh{background:var(--nv-hd)!important;font-weight:700}
+#app th.nv-hd{background:var(--nv-hd);box-shadow:inset 0 -3px 0 var(--nv-out)}
+#app td.nv-cur{background:var(--nv-cur)!important;box-shadow:inset 0 0 0 2px var(--nv-out)}
+#app td.nv-cur input,#app td.nv-cur select,#app td.nv-cur button{outline:2px solid var(--nv-out);outline-offset:0}
+/* forecast */
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+#app td.fcbig{background:var(--big);font-weight:700}
+#app tr.fcp td{border-top:2px solid var(--inbd)}
+td input.fcch{border-color:var(--nv-out);font-weight:700}
+.fcsub{color:var(--mut);font-size:12px}
 @page{size:A4 landscape;margin:8mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}nav,header,.noprint{display:none!important}body{background:#fff;font-size:9px}
 main{padding:0}.card{border:0;padding:0;overflow:visible;margin-bottom:8px}table{font-size:7px;width:100%}th,td{padding:1px 3px}th{position:static}
-td.l{white-space:normal}h2{font-size:13px;margin:0 0 6px}h3{font-size:10px;margin:4px 0}tr{page-break-inside:avoid}}
+td.l{white-space:normal}h2{font-size:13px;margin:0 0 6px}h3{font-size:10px;margin:4px 0}tr{page-break-inside:avoid}
+#app td.nv-row,#app td.nv-col,#app td.nv-rh,#app td.nv-cur,#app th.nv-hd{background:inherit!important;box-shadow:none!important}}
 .cmpt{font-size:12px}.cmpt th,.cmpt td{padding:3px 5px}.cmpt td.l{white-space:normal;min-width:110px}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:900px){.dash{grid-template-columns:1fr}}
 .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:center;margin-bottom:14px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
-.kpi{background:#f5f8fb;border-radius:10px;padding:12px}
-.kl{font-size:12px;color:#5b6b7a}.kv{font-size:20px;font-weight:700;color:#12355b}.ks{font-size:11px;color:#8a97a6}
+.kpi{background:var(--kpi);border-radius:10px;padding:12px}
+.kl{font-size:12px;color:var(--mut)}.kv{font-size:20px;font-weight:700;color:var(--acc)}.ks{font-size:11px;color:var(--mut2)}
 .legend{font-size:12px;margin-bottom:6px}.legend span{margin-right:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .dash svg{max-height:240px}
 .pieWrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
 .pieLeg{flex:1;min-width:260px;max-height:300px;overflow:auto}
 .pieItem{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0}
 .pieItem i{display:inline-block;width:12px;height:12px;border-radius:2px;flex:0 0 12px}
-.pieItem span{flex:1}.pieItem b{min-width:80px;text-align:right}.pieItem em{min-width:60px;text-align:right;color:#5b6b7a;font-style:normal}
+.pieItem span{flex:1}.pieItem b{min-width:80px;text-align:right}.pieItem em{min-width:60px;text-align:right;color:var(--mut);font-style:normal}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
 .kpiTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kpi{padding:10px 12px}
 
-#modeBar{display:none;padding:8px 18px;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #d8dee4}
+#modeBar{display:none;padding:8px 18px;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--bd)}
 #modeBar.on{display:flex}#modeBar button{padding:4px 12px;font-size:13px}
-#modeBar.view{background:#fff4d6;border-color:#e8cf8a;color:#4a3800}
-#modeBar.edit{background:#e3f4ea;border-color:#a9d8bb;color:#14532d}
-#modeBar .bad{background:#b3261e;color:#fff;border-radius:4px;padding:2px 6px}#modeBar .note{background:#fff;border-radius:4px;padding:2px 8px;border:1px solid #d8dee4}
+#modeBar.view{background:var(--mv-bg);border-color:var(--mv-bd);color:var(--mv-tx)}
+#modeBar.edit{background:var(--me-bg);border-color:var(--me-bd);color:var(--me-tx)}
+#modeBar .bad{background:#b3261e;color:#fff;border-radius:4px;padding:2px 6px}#modeBar .note{background:var(--card);color:var(--tx);border-radius:4px;padding:2px 8px;border:1px solid var(--bd)}
 body.ro{-webkit-user-select:none;user-select:none}
-body.ro #app input,body.ro #app textarea{background:#f3f4f6;color:#1c2630;border-color:#e1e6eb}
+body.ro #app input,body.ro #app textarea{background:var(--ro);color:var(--tx);border-color:var(--bd2)}
 #roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2630;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}
 @media print{body.ro *{display:none!important}}
-</style></head><body>
-<header><span class="ttl">İlaç Sipariş Takip <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></header>
+</style>
+<script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
+<header><span class="ttl">İlaç Sipariş Takip <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
 <div id="modeBar" class="noprint"></div><nav id="tabs"></nav><main id="app"></main><div id="roToast"></div>
 <script>
 if(window.desktop){const _a=window.alert.bind(window),_c=window.confirm.bind(window);
   window.alert=m=>{_a(m);desktop.refocus()};window.confirm=m=>{const r=_c(m);desktop.refocus();return r}}
 function askText(msg,def){return new Promise(res=>{const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999';
-  o.innerHTML=`<div style="background:#fff;border-radius:8px;padding:16px;width:min(460px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.3)"><div style="margin-bottom:10px;white-space:pre-wrap">${esc(msg)}</div><input type="text" style="width:100%;padding:7px" value="${esc(def||'')}"><div style="margin-top:12px;text-align:right"><button class="x-iptal">İptal</button> <button class="pr x-tamam">Tamam</button></div></div>`;
+  o.innerHTML=`<div style="background:var(--card);color:var(--tx);border-radius:8px;padding:16px;width:min(460px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.3)"><div style="margin-bottom:10px;white-space:pre-wrap">${esc(msg)}</div><input type="text" style="width:100%;padding:7px" value="${esc(def||'')}"><div style="margin-top:12px;text-align:right"><button class="x-iptal">İptal</button> <button class="pr x-tamam">Tamam</button></div></div>`;
   document.body.appendChild(o);const inp=o.querySelector('input');const done=v=>{o.remove();res(v)};
   o.querySelector('.x-tamam').onclick=()=>done(inp.value);o.querySelector('.x-iptal').onclick=()=>done(null);
   inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value);else if(e.key==='Escape')done(null)};
@@ -86,7 +121,7 @@ let FH=null,FS='Bağlı değil',NEEDP=false,tm;
 // Değiştirme, Excel/PDF/yazdırma, yedek indirme ve kopyalama kapalıdır.
 let RO=DESK&&!!(window.desktop.status0&&window.desktop.status0.mode==='view'),LASTJ=DESK?window.desktop.initial:null,ST=DESK?window.desktop.status0:null;
 const RO_TABS=['yukle','manuel','tanim','urun','sil'];
-const RO_FN=['upload','upload12','wipe','resetSer','renC','editMNoteEl','delSer','delProd','delItem','delC','delArc','restore','addSerRow','addFat','setFat','delFat','addProd','addOrdRow','addC','setSer','setPNoteEl','setOrdEl','setBatch','setA','printRep','printGrafik','exportX','exportDegisim','exportAy','backup'];
+const RO_FN=['upload','upload12','wipe','resetSer','renC','editMNoteEl','delSer','delProd','delItem','delC','delArc','restore','addSerRow','addFat','setFat','delFat','addProd','addOrdRow','addC','setSer','setPNoteEl','setOrdEl','setBatch','setA','fcStart','fcSetEl','fcManual','fcNoChange','fcNoChangeRest','fcApprove','fcUnapprove','fcClear','fcCancel','fcPublish','fcUpload','fcEsik','printRep','printGrafik','exportX','exportDegisim','exportAy','backup'];
 const RO_RE=new RegExp('\\b('+RO_FN.join('|')+'|print|flushNow)\\(');
 let roT;function roMsg(m){const e=document.getElementById('roToast');if(!e)return;e.textContent=m||'Salt okunur moddasınız — bu işlem yapılamaz. Düzenlemek için üstteki şeritten düzenleme hakkını isteyin.';e.style.display='block';clearTimeout(roT);roT=setTimeout(()=>e.style.display='none',3500)}
 function roRevert(){if(LASTJ){try{S=JSON.parse(LASTJ);fixS();migrateOrders()}catch(e){}}roMsg();render()}
@@ -145,9 +180,74 @@ async function openFile(){if(!FSOK)return alert('Bu özellik Chrome veya Edge ta
     if(await readF()){FS='Dosyadan yüklendi: '+h.name;alert('Veriler dosyadan yüklendi.')}else{await writeF()}render()}catch(e){}}
 async function reconnect(){try{if(await FH.requestPermission({mode:'readwrite'})==='granted'){NEEDP=false;
   FS=(await readF())?'Dosyadan yüklendi: '+FH.name:'Bağlandı: '+FH.name;render()}}catch(e){}}
-const bn=()=>NEEDP&&FH?`<div class="card noprint" style="background:#fff7e0">Veri dosyası (<b>${esc(FH.name)}</b>) bağlı ama tarayıcı izin istiyor. <button class="pr" onclick="reconnect()">Yeniden bağlan ve dosyadan yükle</button></div>`:'';
+const bn=()=>NEEDP&&FH?`<div class="card noprint" style="background:var(--warnbg)">Veri dosyası (<b>${esc(FH.name)}</b>) bağlı ama tarayıcı izin istiyor. <button class="pr" onclick="reconnect()">Yeniden bağlan ve dosyadan yükle</button></div>`:'';
 const TR=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const M=()=>{const s=S.start;return Array.from({length:N},(_,i)=>{if(!s)return 'Ay'+(i+1);const d=s.m+i;return TR[d%12]+' '+(s.y+Math.floor(d/12))})};
+// ── Tema: Açık / Koyu / Sistem (her bilgisayarda ayrı saklanır; ortak veriyi değiştirmez) ──
+const TMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function temaGet(){try{return localStorage.getItem('tema')||'system'}catch(e){return 'system'}}
+function temaApply(){const t=temaGet(),d=t==='dark'||(t==='system'&&!!TMQ&&TMQ.matches);
+  document.documentElement.dataset.theme=d?'dark':'light';const s=document.getElementById('temaSel');if(s)s.value=t}
+function setTema(v){try{localStorage.setItem('tema',v)}catch(e){}temaApply()}
+if(TMQ){if(TMQ.addEventListener)TMQ.addEventListener('change',temaApply);else if(TMQ.addListener)TMQ.addListener(temaApply)}
+temaApply();
+// ── Tablolarda klavye ile gezinme ve aktif hücre vurgusu ──
+// Tab / Shift+Tab: sağa / sola (satır sonunda alt satıra geçer) · Enter / Shift+Enter: aşağı / yukarı
+// Ok tuşları: her yöne (yazı alanında imleç baştaysa/sondaysa sola/sağa geçer) · Esc: tablodan çık
+let NAVP=null;
+const navTables=()=>[...document.querySelectorAll('#app table')];
+const navCells=r=>[...r.cells].filter(c=>c.tagName==='TD'&&!c.querySelector('table'));
+const navRows=t=>[...t.rows].filter(r=>navCells(r).length);
+function navEl(td){const el=[...td.querySelectorAll('input:not([type=hidden]):not([type=file]),select,textarea,button')]
+    .find(e=>e.closest('td')===td&&!e.disabled&&e.offsetParent!==null);return el||td}
+function vcol(tr,cell){let x=0;for(const c of tr.cells){if(c===cell)return x;x+=c.colSpan||1}return x}
+function navPos(td){const t=td.closest('table'),ti=navTables().indexOf(t);if(ti<0)return null;
+  const rows=navRows(t),ri=rows.indexOf(td.parentElement);if(ri<0)return null;const ci=navCells(rows[ri]).indexOf(td);return ci<0?null:{ti,ri,ci}}
+function navMove(p,d){const t=navTables()[p.ti],rows=navRows(t),row=rows[p.ri],cs=navCells(row);
+  if(d==='right')return p.ci+1<cs.length?{...p,ci:p.ci+1}:null;
+  if(d==='left')return p.ci>0?{...p,ci:p.ci-1}:null;
+  if(d==='next')return p.ci+1<cs.length?{...p,ci:p.ci+1}:(p.ri+1<rows.length?{ti:p.ti,ri:p.ri+1,ci:0}:null);
+  if(d==='prev')return p.ci>0?{...p,ci:p.ci-1}:(p.ri>0?{ti:p.ti,ri:p.ri-1,ci:navCells(rows[p.ri-1]).length-1}:null);
+  const step=d==='down'?1:-1,vc=vcol(row,cs[p.ci]);
+  const at=ri=>{const tc=navCells(rows[ri]);let best=0;tc.forEach((c,i)=>{if(vcol(rows[ri],c)<=vc)best=i});return {ti:p.ti,ri,ci:best,c:tc[best]}};
+  if(p.ri+step<0||p.ri+step>=rows.length)return null;
+  // giriş hücresinden aşağı/yukarı: aynı sütundaki bir sonraki giriş hücresine atla (salt okunur ara satırları geç)
+  if(navEl(cs[p.ci]).tagName==='INPUT')for(let ri=p.ri+step;ri>=0&&ri<rows.length;ri+=step){const x=at(ri);if(x.c&&vcol(rows[ri],x.c)===vc&&navEl(x.c).tagName==='INPUT')return {ti:x.ti,ri:x.ri,ci:x.ci}}
+  const x=at(p.ri+step);return {ti:x.ti,ri:x.ri,ci:x.ci}}
+function navFocus(){if(!NAVP)return;const p=NAVP;NAVP=null;const t=navTables()[p.ti];if(!t)return;
+  const r=navRows(t)[p.ri];if(!r)return;const cs=navCells(r),c=cs[Math.min(p.ci,cs.length-1)];if(!c)return;
+  if(c.tabIndex<0&&!c.hasAttribute('tabindex'))c.tabIndex=-1;
+  const el=navEl(c);el.focus();el.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(el.tagName==='INPUT'&&/^(text|number|)$/i.test(el.type))try{el.select()}catch(e){}}
+function navGo(el,dest){NAVP=dest;if(el.tagName!=='TD')el.blur();navFocus()}
+function navInit(){navTables().forEach(t=>{let first=null,nat=false;
+  navRows(t).forEach(r=>navCells(r).forEach(c=>{const el=navEl(c);if(el===c){if(!c.hasAttribute('tabindex'))c.tabIndex=-1}else nat=true;if(!first)first=c}));
+  if(first&&!nat&&navEl(first)===first)first.tabIndex=0})}
+document.addEventListener('keydown',e=>{const el=e.target;if(!el||!el.closest||e.ctrlKey||e.altKey||e.metaKey)return;
+  const td=el.closest('#app td');if(!td||td.querySelector('table'))return;
+  if(el!==td&&el.closest('td')!==td)return;
+  const tag=el.tagName,typ=(el.type||'').toLowerCase(),isIn=tag==='INPUT'||tag==='TEXTAREA',k=e.key;
+  if(typ==='date'&&!['Tab','Enter','Escape'].includes(k))return;
+  let d=null;
+  if(k==='Tab')d=e.shiftKey?'prev':'next';
+  else if(k==='Enter'){if(tag==='BUTTON'||tag==='SELECT')return;d=e.shiftKey?'up':'down'}
+  else if(k==='Escape'){el.blur();if(td!==el)td.blur();return}
+  else if(k==='ArrowUp'||k==='ArrowDown'){if(tag==='SELECT')return;d=k==='ArrowUp'?'up':'down'}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){if(tag==='SELECT')return;
+    if(isIn){let s=null,en=null;try{s=el.selectionStart;en=el.selectionEnd}catch(x){}const L=(el.value||'').length;
+      if(s!==null&&s!==undefined){if(k==='ArrowLeft'&&!(s===0&&en===0))return;if(k==='ArrowRight'&&!(s===L&&en===L))return}}
+    d=k==='ArrowLeft'?'left':'right'}
+  if(!d)return;const p=navPos(td);if(!p)return;const dest=navMove(p,d);
+  if(!dest){if(k!=='Tab')e.preventDefault();return}
+  e.preventDefault();navGo(el,dest)});
+function navClear(){document.querySelectorAll('#app .nv-cur,#app .nv-row,#app .nv-col,#app .nv-hd,#app .nv-rh').forEach(x=>x.classList.remove('nv-cur','nv-row','nv-col','nv-hd','nv-rh'))}
+function navMark(el){navClear();const td=el&&el.closest&&el.closest('#app td');if(!td||td.querySelector('table'))return;
+  const tr=td.parentElement,t=td.closest('table'),vc=vcol(tr,td),sp=td.colSpan||1;
+  td.classList.add('nv-cur');[...tr.cells].forEach(c=>{if(c.tagName==='TD')c.classList.add(c!==td&&c.classList.contains('l')?'nv-rh':'nv-row')});
+  [...t.rows].forEach(r=>{let x=0;for(const c of r.cells){const w=c.colSpan||1;if(x<=vc&&vc<x+w){if(w<=sp){if(c.tagName==='TH')c.classList.add('nv-hd');else if(c!==td&&!c.classList.contains('nv-rh'))c.classList.add('nv-col')}break}x+=w}})}
+document.addEventListener('focusin',e=>navMark(e.target));
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.closest||!a.closest('#app td'))navClear()},0));
+new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(navInit,0)}).observe(document.getElementById('app'),{childList:true,subtree:true});
 let T='genel',cur=null;
 const fmt=n=>(n||0).toLocaleString('tr-TR',{maximumFractionDigits:0});
 const pct=(a,b)=>b?(a-b)/b*100:null;
@@ -713,7 +813,7 @@ function closeMenu(){MENU=false;const pn=document.getElementById('menuPanel');if
 document.addEventListener('click',e=>{if(MENU&&!(e.target.closest&&e.target.closest('#tabs')))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MENU)closeMenu()});
 function tabs(){
-  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor']].filter(x=>!(RO&&RO_TABS.includes(x[0])));
+  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor']].filter(x=>!(RO&&RO_TABS.includes(x[0])));
   const curLabel=((t.find(x=>x[0]===T)||['',''])[1])+(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)?' — '+esc(cname(cur)):'');
   $('#tabs').innerHTML=`<button class="hamb" onclick="toggleMenu(event)" aria-label="Menü">☰ Menü</button><span class="curtab">${curLabel}</span><div id="menuPanel" class="${MENU?'open':''}">${t.map(([k,l])=>k==='musteri'?menuCustGroup(l):`<button class="${T===k?'on':''}" onclick="T='${k}';MENU=false;render()">${l}</button>`).join('')}</div>`;}
 
@@ -872,12 +972,13 @@ function vFiili(){
   if(!S.customers.length)return '<div class="card">Önce müşteri tanımlayın.</div>';
   if(!cur||cur==='all')cur=S.customers[0].id;const l=entries(cur);
   let r=`<div class="card">${scopeSel()}<p class="hint">Aylık fiili rakamları girin; hücreden çıkınca otomatik kaydedilir.</p><table>${head('<th class="l">İlaç</th><th class="l">Kod</th>')}`;
-  l.forEach(e=>{r+=`<tr><td class="l">${esc(e.name)}</td><td class="l">${esc(e.code)}</td>${e.a.map((v,i)=>`<td><input type="number" value="${v||''}" ${derived(e.cid,e.k,i)?'readonly style="background:#e8eef4" title="Parti girişlerinden otomatik"':''} onchange="setA('${e.cid}','${esc(e.k).replace(/'/g,"\\'")}',${i},this.value)"></td>`).join('')}<td><b>${fmt(sum(e.a))}</b></td></tr>`});
+  l.forEach(e=>{r+=`<tr><td class="l">${esc(e.name)}</td><td class="l">${esc(e.code)}</td>${e.a.map((v,i)=>`<td><input type="number" value="${v||''}" ${derived(e.cid,e.k,i)?'readonly style="background:var(--ro)" title="Parti girişlerinden otomatik"':''} onchange="setA('${e.cid}','${esc(e.k).replace(/'/g,"\\'")}',${i},this.value)"></td>`).join('')}<td><b>${fmt(sum(e.a))}</b></td></tr>`});
   return r+'</table></div>';}
 function setA(c,k,i,v){S.actual[c]=S.actual[c]||{};S.actual[c][k]=S.actual[c][k]||z();S.actual[c][k][i]=parseFloat(v)||0;save();render()}
 
 function vYukle(){
   return `<div class="card"><h3>Excel yükle — müşteri siparişleri</h3>
+  <p class="hint" style="font-size:14px">⚠ Yüklenen dosya <b>doğrudan canlıya geçmez</b>: müşteri bazında forecast taslağı olarak <b>Forecast Girişi / Onay</b> ekranına alınır; orada önceki forecast ile karşılaştırılıp tüm müşteriler onaylanınca canlıya aktarılır.</p>
   <p class="hint"><b>Yalnızca 15 aylık müşteri sipariş dosyası bu alandan yüklenir.</b> Müşteri seçimi yapılmaz. Tek Excel dosyasındaki satırlar, <b>Malzeme Kodu</b> ile Ürün / Parti Tanımı kayıtlarıyla eşleştirilir. Dosyada Müşteri sütunu varsa eşleşen müşteri dikkate alınır; yoksa aynı malzeme kodunun tanımlı olduğu müşterilere aktarılır.</p>
   <div class="row"><b>İlk sütunun ayı:</b>
   <select id="sm">${['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'].map((n,i)=>`<option value="${i}" ${(S.start?S.start.m:new Date().getMonth())===i?'selected':''}>${n}</option>`).join('')}</select>
@@ -886,9 +987,9 @@ function vYukle(){
   <input type="hidden" id="utype" value="orders">
   <div class="row"><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Sipariş Excel'ini yükle</button></div></div>`;}
 
-function upload(){
-  const f=$('#ufile').files[0];if(!f)return alert('Dosya seçin');
-  const type=$('#utype').value,bud=type==='budget'||type==='revize',tgt=type==='revize'?'revize':'budget',NM=bud?12:N;
+function upload(o){o=o||{};
+  const f=o.file||($('#ufile')&&$('#ufile').files[0]);if(!f)return alert('Dosya seçin');
+  const type=o.type||$('#utype').value,bud=type==='budget'||type==='revize',tgt=type==='revize'?'revize':'budget',NM=bud?12:N;
   const rd=new FileReader();rd.onload=e=>{try{
     migrateBudget();migrateOrders();
     const wb=XLSX.read(e.target.result,{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
@@ -917,7 +1018,7 @@ function upload(){
     }
     if((ni<0&&ki<0)||!mi.length)return alert('Sütunlar anlaşılamadı. Beklenen: [Müşteri], İlaç/Ürün adı, Malzeme/Ürün kodu ve ay sütunları (başlıkta tarih veya ay adı).');
     if(bud&&ki<0)return alert('Bütçe dosyasında Malzeme Kodu sütunu bulunamadı.');
-    const pick=bud?{y:+$('#sy').value,m:0}:(kd?{y:kd[0].y,m:kd[0].m}:{m:+$('#sm').value,y:+$('#sy').value});
+    const pick=bud?{y:+$('#sy').value,m:0}:(kd?{y:kd[0].y,m:kd[0].m}:{m:o.sm!=null?o.sm:+$('#sm').value,y:o.sy!=null?o.sy:+$('#sy').value});
     // Bütçe verisi her zaman seçilen yılın Ocak-Aralık aylarına yazılır; sipariş döneminden bağımsızdır.
     if(bud&&mi.length<12)return alert('Bütçe dosyasında Ocak-Aralık için 12 aylık sütun bulunamadı.');
     if(bud&&kd){
@@ -952,6 +1053,8 @@ function upload(){
         if(named&&P(named.id).some(p=>nc(p.code)===code))targets=[named];
         else if(named&&matchingCustomers.length)targets=matchingCustomers;
       }
+      // Forecast ekranından tek müşteri için yüklemede: satırlar yalnızca seçilen müşteriye yazılır
+      if(o.only){const oc=S.customers.find(c=>c.id===o.only);targets=oc&&(!P(oc.id).length||P(oc.id).some(p=>nc(p.code)===code))?[oc]:[]}
       if(!targets.length){unmatched.push(code||name);return}
       if(targets.length>1)multi.add(code);
       targets.forEach(c=>{(by[c.id]=by[c.id]||[]).push({code,name,v:{...v}})});
@@ -968,23 +1071,20 @@ function upload(){
     if(bud)S[tgt]={};
     // Bütçe / revize bütçe dosyası yüklendiğinde de gösterim dönemini dosyanın ilk ayına göre güncelle.
     // Böylece bütçe verisi mevcut S.start (ör. Ekim) yüzünden yanlış dönemin dışında kalmaz.
-    if(!bud)S.start=pick;          // sipariş dosyasının ilk ayı yeni dönem başlangıcıdır (Ekim'de kalmasın)
+    // Sipariş (forecast) dosyası artık doğrudan canlıya yazılmaz: müşteri bazında TASLAK olur,
+    // "Forecast Girişi / Onay" ekranında önceki forecast ile karşılaştırılıp onaylandıktan sonra canlıya aktarılır.
+    if(!bud){
+      if(!fcFill(by,pick,f.name))return;
+      let msg=Object.keys(by).length+' müşteri için forecast TASLAĞI alındı ('+Object.values(by).reduce((s,a)=>s+a.filter(it=>Object.keys(it.v||{}).length).length,0)+' ürün satırı).\nCanlı veriler henüz değişmedi: "Forecast Girişi / Onay" ekranında farkları kontrol edip onaylayın.';
+      if(unmatched.length)msg+='\nÜrün tanımlarında eşleşmeyen '+new Set(unmatched).size+' satır/kod atlandı: '+[...new Set(unmatched)].slice(0,8).join(', ');
+      if(multi.size)msg+='\nBirden fazla müşteride tanımlı '+multi.size+' malzeme kodu, eşleşen müşterilere dağıtıldı.';
+      if(kd)msg+='\nAy bilgisi dosyadaki başlık tarihlerinden algılandı: '+TR[kd[0].m]+' '+kd[0].y+' – '+TR[kd[kd.length-1].m]+' '+kd[kd.length-1].y+'.';
+      if(skipped.length){const u=[...new Set(skipped)];msg+='\nÜrün tanımında olmayan '+u.length+' malzeme kodu atlandı: '+u.slice(0,8).join(', ')+(u.length>8?' …':'')}
+      alert(msg);T='forecast';MENU=false;FCC=o.only||(by[FCC]?FCC:Object.keys(by)[0]);render();return}
     if(!S.start)S.start=pick;
-    if(bud)compareYear=pick.y;
+    compareYear=pick.y;
     migrateBudget();
-    let newArc=null;
-    if(!bud){const ad={};let any=false;
-      Object.keys(S.orders||{}).forEach(c=>{if((S.orders[c]||[]).length){ad[c]=JSON.parse(JSON.stringify(S.orders[c]));any=true}});
-      if(any){S.arsiv=S.arsiv||[];newArc='a'+Date.now();S.arsiv.push({id:newArc,ts:new Date().toISOString(),file:S.lastFile||null,loaded:S.lastLoaded||null,data:ad,
-        keys:[...new Set(Object.values(ad).flat().flatMap(it=>Object.keys(it.v||{})))]})}}
-    if(!bud){S.prev={};DA=newArc;DB='cur';S.lastFile=f.name;S.lastLoaded=new Date().toISOString();}
     Object.keys(by).forEach(c=>{
-      if(!bud){Object.keys(S.manualMark||{}).forEach(x=>{if(x.startsWith(c+'|'))delete S.manualMark[x]});S.prev=S.prev||{};S.prev[c]={ts:new Date().toISOString(),items:JSON.parse(JSON.stringify(S.orders[c]||[]))};
-        S.orders[c]=by[c].filter(it=>Object.keys(it.v||{}).length);
-        const cutB=cutIdx();S.ordB=S.ordB||{};const curB=S.ordB[c]||[];
-        by[c].forEach(n=>{let ex=curB.find(o=>nc(o.code)===nc(n.code));if(!ex){ex={code:n.code,name:n.name,v:{}};curB.push(ex)}
-          colKeys.forEach(k=>{const [y,m]=k.split('-').map(Number);if(y*12+m>=cutB||!(k in ex.v))ex.v[k]=+((n.v||{})[k])||0})});
-        S.ordB[c]=curB.filter(it=>Object.keys(it.v).length);return}
       const old=[];
       by[c].forEach(n=>{const k=n.code||n.name,ex=old.find(o=>(o.code||o.name)===k);if(ex)Object.assign(ex.v,n.v);else old.push(n)});
       S[tgt][c]=old.filter(it=>Object.keys(it.v).length)});
@@ -1007,6 +1107,142 @@ function upload(){
   }catch(err){alert('Dosya okunamadı: '+err.message)}};
   rd.readAsArrayBuffer(f);}
 
+// ── Forecast girişi: müşteri bazında taslak → önceki (canlı) forecast ile karşılaştırma → onay → canlıya aktarma ──
+// S.fc = {start:{y,m}, created, drafts:{müşteriId:{st,items,src,ts}}}   (S.fc yoksa açık dönem yoktur)
+//   st: 'bekliyor' (taslak yok) · 'taslak' · 'onay' (taslak onaylandı) · 'degisimyok' (mevcut forecast aynen kalır, onaylı)
+// Canlı veriler (S.orders) yalnızca "Canlıya aktar" ile ve tüm müşteriler onaylıysa değişir.
+let FCC=null,FCF=false;
+const FCS={bekliyor:['Bekliyor','#7d8b99'],taslak:['Taslak — onay bekliyor','#b77d00'],onay:['Onaylandı','#1f7a4d'],degisimyok:['Değişiklik yok — onaylı','#2f6db3']};
+const fcBadge=st=>`<span class="badge" style="background:${FCS[st][1]}">${FCS[st][0]}</span>`;
+const fcReady=st=>st==='onay'||st==='degisimyok';
+const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function fcKeys(){const s=S.fc.start;return Array.from({length:N},(_,i)=>mkey(s.y,s.m,i))}
+function fcD(c){S.fc.drafts=S.fc.drafts||{};return S.fc.drafts[c]||(S.fc.drafts[c]={st:'bekliyor',items:null})}
+function fcNewCycle(y,m){S.fc={start:{y,m},created:new Date().toISOString(),drafts:{}}}
+function fcFill(by,pick,fname){
+  if(!S.fc)fcNewCycle(pick.y,pick.m);
+  else if(S.fc.start.y!==pick.y||S.fc.start.m!==pick.m){
+    if(!confirm('Dosyanın ilk ayı '+TR[pick.m]+' '+pick.y+', açık forecast döneminin ilk ayı ise '+TR[S.fc.start.m]+' '+S.fc.start.y+'.\n\nDönem başlangıcı dosyaya göre güncellensin mi? (Diğer müşterilerin taslakları korunur.)'))return false;
+    S.fc.start={y:pick.y,m:pick.m}}
+  const ts=new Date().toISOString();
+  Object.keys(by).forEach(c=>{const d=fcD(c);d.items=JSON.parse(JSON.stringify(by[c].filter(it=>Object.keys(it.v||{}).length)));d.st='taslak';d.src='Excel: '+fname;d.ts=ts});
+  save();return true}
+function fcRows(c){const L=agg(S.orders[c]||[]),d=fcD(c),D=d.items?agg(d.items):null,ks=fcKeys(),out=[],seen=new Set(),nm={};
+  const add=(code,name)=>{const k=nc(code)||name;if(!k)return;if(!seen.has(k)){seen.add(k);out.push(k)}if(name&&!nm[k])nm[k]=name};
+  P(c).forEach(p=>add(p.code,p.name));(S.orders[c]||[]).forEach(it=>add(it.code,it.name));(d.items||[]).forEach(it=>add(it.code,it.name));
+  return out.map(k=>{const a=ks.map(mk=>L[k]?+L[k].v[mk]||0:0),b=D?ks.map(mk=>D[k]?+D[k].v[mk]||0:0):a.slice();
+    return {k,name:nm[k]||k,a,b,inL:!!L[k],inD:!D||!!D[k],ch:a.some((x,i)=>x!==b[i])}})}
+const fcBig=(a,b,e)=>a!==b&&(!a||Math.abs((b-a)/a*100)>=e);
+function fcStats(c){const e=S.fcEsik??20;let o=0,n=0,ch=0,big=0;
+  fcRows(c).forEach(r=>r.a.forEach((a,i)=>{const b=r.b[i];o+=a;n+=b;if(a!==b){ch++;if(fcBig(a,b,e))big++}}));return {o,n,ch,big}}
+function fcStart(){fcNewCycle(+$('#fsy').value,+$('#fsm').value);save();render()}
+function fcUpload(all){const f=$('#fcfile')&&$('#fcfile').files[0];if(!f)return alert('Önce bir Excel dosyası seçin.');
+  const s0=S.fc?S.fc.start:{y:+$('#fsy').value,m:+$('#fsm').value};
+  upload({file:f,type:'orders',only:all?null:FCC,sm:s0.m,sy:s0.y})}
+function fcSetEl(el){fcSet(el.dataset.c,el.dataset.k,+el.dataset.i,el.value)}
+function fcSet(c,k,i,raw){if(!S.fc)return;const d=fcD(c);if(d.st==='onay'){render();return}
+  if(!d.items)d.items=JSON.parse(JSON.stringify(S.orders[c]||[]));
+  const v=qVal(raw),num=v===''?0:v,mk=fcKeys()[i];
+  let it=d.items.find(x=>(nc(x.code)||x.name)===k);
+  if(!it){const p=P(c).find(p=>nc(p.code)===k);it={code:k,name:(p&&p.name)||k,v:{}};d.items.push(it)}
+  it.v=it.v||{};if((mk in it.v)&&(+it.v[mk]||0)===num&&d.st==='taslak'){render();return}
+  it.v[mk]=num;d.st='taslak';if(!/elle/.test(d.src||''))d.src=(d.src?d.src+' + ':'')+'elle düzeltildi';d.ts=new Date().toISOString();save();render()}
+function fcManual(c){const d=fcD(c);if(d.items)return;d.items=JSON.parse(JSON.stringify(S.orders[c]||[]));d.st='taslak';d.src="Elle (mevcut forecast'ten)";d.ts=new Date().toISOString();save();render()}
+function fcNext(){const n=S.customers.find(c=>!fcReady(fcD(c.id).st));if(n)FCC=n.id}
+function fcNoChange(c){const d=fcD(c),x=fcStats(c);
+  if(d.items&&x.ch&&!confirm(cname(c)+' taslağındaki '+x.ch+' değişiklik silinecek ve mevcut (canlı) forecast aynen kalacak. Devam edilsin mi?'))return;
+  d.items=null;d.st='degisimyok';d.src='';d.ts=new Date().toISOString();fcNext();save();render()}
+function fcNoChangeRest(){const l=S.customers.filter(c=>fcD(c.id).st==='bekliyor');if(!l.length)return alert('Taslağı olmayan (bekleyen) müşteri yok.');
+  if(!confirm(l.length+' müşteri için yeni forecast yok; bu müşterilerin mevcut forecast\'i aynen kalacak şekilde "Değişiklik yok" olarak onaylansın mı?\n\n'+l.map(c=>'• '+c.name).join('\n')))return;
+  const ts=new Date().toISOString();l.forEach(c=>{const d=fcD(c.id);d.st='degisimyok';d.ts=ts});save();render()}
+function fcApprove(c){const d=fcD(c);if(!d.items)return alert('Onaylanacak taslak yok. Excel yükleyin, elle girin ya da "Değişiklik yok — onayla" kullanın.');
+  d.st='onay';d.at=new Date().toISOString();fcNext();save();render()}
+function fcUnapprove(c){const d=fcD(c);d.st=d.items?'taslak':'bekliyor';save();render()}
+function fcClear(c){if(!confirm(cname(c)+' taslağı silinsin mi? (Canlı forecast değişmez.)'))return;const d=fcD(c);d.items=null;d.st='bekliyor';d.src='';save();render()}
+function fcCancel(){if(!confirm('Açık forecast dönemi ve tüm müşteri taslakları silinecek. Canlı veriler değişmez. Devam edilsin mi?'))return;S.fc=null;save();render()}
+function fcEsik(v){S.fcEsik=Math.max(0,parseFloat(String(v).replace(',','.'))||0);save();render()}
+function fcPublish(){if(!S.fc)return;const cs=S.customers,pend=cs.filter(c=>!fcReady(fcD(c.id).st));
+  if(pend.length)return alert('Onay bekleyen müşteriler var:\n'+pend.map(c=>'• '+c.name).join('\n'));
+  const on=cs.filter(c=>fcD(c.id).st==='onay'),keep=cs.length-on.length,st=S.fc.start;
+  if(!on.length){if(!confirm('Tüm müşteriler "Değişiklik yok" olarak onaylandı; canlı forecast değişmeyecek. Dönem kapatılsın mı?'))return;
+    S.fcLast={ts:new Date().toISOString(),start:st,onay:0,degisimyok:keep};S.fc=null;save();render();return}
+  if(!confirm(on.length+' müşterinin onaylı forecast\'i canlıya aktarılacak'+(keep?', '+keep+' müşterinin forecast\'i aynen kalacak':'')+'.\nDönem başlangıcı: '+TR[st.m]+' '+st.y+'.\nMevcut siparişler önce arşivlenir (Arşiv / Sipariş Değişiklikleri sekmelerinden görülebilir).\n\nDevam edilsin mi?'))return;
+  const by={},ks=new Set(fcKeys());on.forEach(c=>{by[c.id]=JSON.parse(JSON.stringify(fcD(c.id).items||[]));by[c.id].forEach(it=>Object.keys(it.v||{}).forEach(k=>ks.add(k)))});
+  S.fcLast={ts:new Date().toISOString(),start:st,onay:on.length,degisimyok:keep};S.fc=null;
+  applyOrders(by,[...ks],{y:st.y,m:st.m},'Forecast onayı — '+new Date().toLocaleString('tr-TR'));
+  alert('Forecast canlıya aktarıldı: '+on.length+' müşteri güncellendi'+(keep?', '+keep+' müşteri aynen kaldı':'')+'.\nÖnceki sürüm arşivlendi; farklar "Sipariş Değişiklikleri" sekmesinde.');
+  T='degisim';render()}
+function vForecast(){
+  if(!S.customers.length)return '<div class="card">Önce müşteri tanımlayın.</div>';
+  const intro=`<p class="hint">Akış: <b>1.</b> Her müşterinin forecast'ini Excel'den yükleyin veya elle girin → <b>2.</b> Önceki (canlı) forecast ile farkları kontrol edin → <b>3.</b> Müşteriyi onaylayın; yeni forecast gelmeyen müşteri için <b>Değişiklik yok — onayla</b> → <b>4.</b> Tüm müşteriler onaylanınca <b>Canlıya aktar</b>. Aktarılana kadar raporlar ve diğer ekranlar değişmez.</p>`;
+  if(!S.fc){const b=S.start?{y:S.start.y+Math.floor((S.start.m+1)/12),m:(S.start.m+1)%12}:{y:new Date().getFullYear(),m:new Date().getMonth()};
+    return `<div class="card"><h3>Forecast girişi / onay</h3>${intro}
+    <div class="row noprint"><b>Yeni forecast dönemi — ilk ay:</b><select id="fsm">${AYLAR.map((n,i)=>`<option value="${i}" ${b.m===i?'selected':''}>${n}</option>`).join('')}</select>
+    <select id="fsy">${Array.from({length:7},(_,i)=>new Date().getFullYear()-2+i).map(y=>`<option value="${y}" ${b.y===y?'selected':''}>${y}</option>`).join('')}</select><button class="pr" onclick="fcStart()">Dönemi başlat</button></div>
+    <div class="row noprint"><span class="hint">ya da tüm müşterileri içeren forecast Excel'ini doğrudan yükleyin (dönem, dosyadaki ay başlıklarından alınır):</span><input type="file" id="fcfile" accept=".xlsx,.xls,.csv"><button onclick="fcUpload(true)">Toplu Excel yükle (tüm müşteriler)</button></div>
+    ${S.fcLast?`<p class="hint">Son forecast dönemi ${fdt(S.fcLast.ts)} tarihinde kapatıldı: ${S.fcLast.onay} müşteri güncellendi, ${S.fcLast.degisimyok} müşteri aynen kaldı.</p>`:''}</div>`}
+  const cs=S.customers;if(!FCC||!cs.some(c=>c.id===FCC)){const n=cs.find(c=>!fcReady(fcD(c.id).st))||cs[0];FCC=n.id}
+  const ks=fcKeys(),lab=ks.map(mkLabel),e=S.fcEsik??20,nR=cs.filter(c=>fcReady(fcD(c.id).st)).length,all=nR===cs.length;
+  let r=`<div class="card"><h3>Forecast dönemi: ${esc(lab[0])} – ${esc(lab[N-1])} <span class="fcsub">(${N} ay · ${fdt(S.fc.created)} açıldı)</span></h3>${intro}
+  <div class="row noprint"><button class="pr" ${all?'':'disabled'} onclick="fcPublish()">✔ Canlıya aktar</button><span class="hint">${all?'<b>Tüm müşteriler onaylı.</b>':`<b>${nR}/${cs.length}</b> müşteri onaylı — ${cs.length-nR} müşteri bekliyor.`}</span>
+  <button onclick="fcNoChangeRest()">Taslağı olmayanları "Değişiklik yok" onayla</button>
+  <label>Fark vurgu eşiği ±%<input type="text" inputmode="decimal" style="width:60px;margin-left:4px" value="${fq(e)}" onchange="fcEsik(this.value)"></label>
+  <button class="dn" onclick="fcCancel()">Dönemi iptal et</button></div>
+  <table><tr><th class="l">Müşteri</th><th class="l">Durum</th><th class="l">Kaynak</th><th>Değişen hücre</th><th>Eşik üstü</th><th>Önceki toplam</th><th>Yeni toplam</th><th>Fark</th><th>Fark %</th><th class="noprint"></th></tr>`;
+  let To=0,Tn=0;
+  cs.forEach(c=>{const d=fcD(c.id),x=fcStats(c.id),df=x.n-x.o;To+=x.o;Tn+=x.n;
+    r+=`<tr><td class="l">${c.id===FCC?'▶ <b>'+esc(c.name)+'</b>':esc(c.name)}</td><td class="l">${fcBadge(d.st)}</td><td class="l">${esc(d.src||'—')}</td><td>${d.items?fq(x.ch):'—'}</td><td class="${x.big?'neg':''}">${d.items?fq(x.big):'—'}</td><td>${fq(x.o)}</td><td>${fq(x.n)}</td><td class="${df>0?'pos':df<0?'neg':''}">${df>0?'+':''}${fq(df)}</td>${pc(x.n,x.o)}<td class="noprint"><button onclick="FCC='${c.id}';render()">${c.id===FCC?'Açık':'Aç'}</button></td></tr>`});
+  r+=`<tr class="t"><td class="l" colspan="5">TOPLAM</td><td>${fq(To)}</td><td>${fq(Tn)}</td><td>${Tn-To>0?'+':''}${fq(Tn-To)}</td>${pc(Tn,To)}<td class="noprint"></td></tr></table></div>`;
+  const c=FCC,d=fcD(c),has=!!d.items,lock=d.st==='onay',rows=fcRows(c);
+  const hint={bekliyor:'Bu müşteri için henüz taslak yok; aşağıda canlıdaki (önceki) forecast görünüyor. Yeni forecast\'i Excel\'den yükleyin ya da <b>Mevcut forecast\'ten elle gir</b> ile hücreleri düzenleyin. Yeni forecast gelmediyse <b>Değişiklik yok — onayla</b>.',
+    degisimyok:'Bu müşterinin canlı forecast\'i aynen kalacak (onaylı). Yine de değiştirmek isterseniz önce <b>Onayı kaldır</b>.',
+    taslak:`Her ürün için <b>Önceki</b> (canlı) / <b>Yeni</b> (taslak) / <b>Fark</b> satırları gösterilir; ±%${fq(e)} ve üzeri farklar vurgulanır. Yeni satırındaki hücreleri düzenleyebilirsiniz (Tab / Enter ile ilerleyin). Kontrol bitince <b>Onayla</b>.`,
+    onay:'Taslak onaylandı. Değiştirmek için önce <b>Onayı kaldır</b>.'}[d.st];
+  r+=`<div class="card"><h3>${esc(cname(c))} ${fcBadge(d.st)}</h3>
+  <div class="row noprint"><input type="file" id="fcfile" accept=".xlsx,.xls,.csv"><button onclick="fcUpload(false)">Bu müşteri için Excel yükle</button><button onclick="fcUpload(true)" title="Dosyadaki satırlar ürün tanımlarına göre ilgili müşterilerin taslaklarına dağıtılır">Toplu yükle (tüm müşteriler)</button>
+  ${!has&&d.st!=='degisimyok'?`<button onclick="fcManual('${c}')">✎ Mevcut forecast'ten elle gir</button>`:''}
+  ${d.st==='taslak'?`<button class="pr" onclick="fcApprove('${c}')">✔ Onayla</button>`:''}
+  ${fcReady(d.st)?`<button onclick="fcUnapprove('${c}')">Onayı kaldır</button>`:`<button onclick="fcNoChange('${c}')">Değişiklik yok — onayla</button>`}
+  ${has&&!lock?`<button class="dn" onclick="fcClear('${c}')">Taslağı sil</button>`:''}
+  <label><input type="checkbox" ${FCF?'checked':''} onchange="FCF=this.checked;render()"> Sadece değişen ürünler</label></div>
+  <p class="hint">${hint}</p>`;
+  r+=`<table class="cmpt"><tr><th class="l">Malzeme Kodu</th><th class="l">Ürün</th><th class="l"></th>${lab.map(m=>`<th>${esc(m)}</th>`).join('')}<th>Toplam</th></tr>`;
+  const tA=z(),tB=z();let shown=0;
+  rows.forEach(x=>{x.a.forEach((v,i)=>{tA[i]+=v;tB[i]+=x.b[i]});if(FCF&&!x.ch)return;shown++;
+    const tag=!x.inL&&x.b.some(v=>v)?' <span class="badge" style="background:#2f6db3">Yeni ürün</span>':x.inL&&!x.inD?' <span class="badge" style="background:#b3261e">Taslakta yok</span>':'';
+    const nm=`<td class="l">${esc(x.k)}</td><td class="l">${esc(x.name)}${tag}</td>`,nm2=`<td class="l fcsub">${esc(x.k)}</td><td class="l fcsub">${esc(x.name)}</td>`;
+    if(!has){r+=`<tr>${nm}<td class="l">${d.st==='degisimyok'?'Aynen kalacak':'Mevcut'}</td>${x.a.map(v=>`<td>${fq(v)}</td>`).join('')}<td><b>${fq(sum(x.a))}</b></td></tr>`;return}
+    r+=`<tr class="fcp">${nm}<td class="l">Önceki</td>${x.a.map(v=>`<td>${fq(v)}</td>`).join('')}<td><b>${fq(sum(x.a))}</b></td></tr>`;
+    r+=`<tr>${nm2}<td class="l"><b>Yeni</b></td>${x.b.map((v,i)=>{const ch=v!==x.a[i];
+      return lock?`<td class="${ch?'pos':''}"><b>${fq(v)}</b></td>`:`<td><input type="text" inputmode="decimal" autocomplete="off" style="width:84px" class="${ch?'fcch':''}" value="${v||x.a[i]?fq(v):''}" data-c="${esc(c)}" data-k="${esc(x.k)}" data-i="${i}" onchange="fcSetEl(this)"></td>`}).join('')}<td><b>${fq(sum(x.b))}</b></td></tr>`;
+    const dl=x.b.map((v,i)=>v-x.a[i]),ds=sum(dl);
+    r+=`<tr>${nm2}<td class="l">Fark</td>${dl.map((v,i)=>{const a=x.a[i],p=a?v/a*100:null;
+      return `<td class="${v>0?'pos':v<0?'neg':''}${fcBig(a,x.b[i],e)?' fcbig':''}" title="${v?'Önceki: '+fq(a)+' · Yeni: '+fq(x.b[i])+(p===null?' · yeni sipariş':' · %'+p.toLocaleString('tr-TR',{maximumFractionDigits:1})):''}">${v?(v>0?'+':'')+fq(v):''}</td>`}).join('')}<td class="${ds>0?'pos':ds<0?'neg':''}"><b>${ds?(ds>0?'+':'')+fq(ds):''}</b></td></tr>`});
+  if(!rows.length)r+=`<tr><td class="l" colspan="${N+4}">Bu müşteri için ürün yok.</td></tr>`;
+  else if(!shown)r+=`<tr><td class="l" colspan="${N+4}">Değişen ürün yok.</td></tr>`;
+  if(rows.length){r+=`<tr class="t"><td class="l" colspan="2">TOPLAM</td><td class="l">${has?'Önceki':'Mevcut'}</td>${tA.map(v=>`<td>${fq(v)}</td>`).join('')}<td>${fq(sum(tA))}</td></tr>`;
+    if(has){const td=tB.map((v,i)=>v-tA[i]);r+=`<tr class="t"><td class="l" colspan="2">TOPLAM</td><td class="l">Yeni</td>${tB.map(v=>`<td>${fq(v)}</td>`).join('')}<td>${fq(sum(tB))}</td></tr>
+      <tr class="t"><td class="l" colspan="2">TOPLAM</td><td class="l">Fark</td>${td.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${v?(v>0?'+':'')+fq(v):''}</td>`).join('')}<td>${sum(td)?(sum(td)>0?'+':'')+fq(sum(td)):''}</td></tr>`}}
+  return r+'</table></div>'}
+
+// Onaylanan forecast'leri canlıya yazar. (Eski "Excel yükle" ile aynı mantık: önce mevcut siparişler arşivlenir,
+// dönem başlangıcı güncellenir; dosyada/onayda olmayan müşterilerin siparişleri aynen kalır.)
+function applyOrders(by,colKeys,pick,label){
+  S.start=pick;migrateBudget();
+  let newArc=null;const ad={};let any=false;
+  Object.keys(S.orders||{}).forEach(c=>{if((S.orders[c]||[]).length){ad[c]=JSON.parse(JSON.stringify(S.orders[c]));any=true}});
+  if(any){S.arsiv=S.arsiv||[];newArc='a'+Date.now();S.arsiv.push({id:newArc,ts:new Date().toISOString(),file:S.lastFile||null,loaded:S.lastLoaded||null,data:ad,
+    keys:[...new Set(Object.values(ad).flat().flatMap(it=>Object.keys(it.v||{})))]})}
+  S.prev={};DA=newArc;DB='cur';S.lastFile=label;S.lastLoaded=new Date().toISOString();
+  Object.keys(by).forEach(c=>{
+    Object.keys(S.manualMark||{}).forEach(x=>{if(x.startsWith(c+'|'))delete S.manualMark[x]});S.prev[c]={ts:new Date().toISOString(),items:JSON.parse(JSON.stringify(S.orders[c]||[]))};
+    S.orders[c]=by[c].filter(it=>Object.keys(it.v||{}).length);
+    const cutB=cutIdx();S.ordB=S.ordB||{};const curB=S.ordB[c]||[];
+    by[c].forEach(n=>{let ex=curB.find(o=>nc(o.code)===nc(n.code));if(!ex){ex={code:n.code,name:n.name,v:{}};curB.push(ex)}
+      colKeys.forEach(k=>{const [y,m]=k.split('-').map(Number);if(y*12+m>=cutB||!(k in ex.v))ex.v[k]=+((n.v||{})[k])||0})});
+    S.ordB[c]=curB.filter(it=>Object.keys(it.v).length)});
+  save();return newArc}
+
 function vTanim(){
   return `<div class="card"><h3>Müşteri tanımla</h3><div class="row"><input type="text" id="nc" placeholder="Müşteri adı"><button class="pr" onclick="addC()">Ekle</button></div>
   <table style="width:auto"><tr><th class="l">Müşteri</th><th></th></tr>${S.customers.map(c=>`<tr><td class="l">${esc(c.name)}</td><td><button onclick="renC('${c.id}')">Yeniden adlandır</button> <button class="dn" onclick="delC('${c.id}')">Sil</button></td></tr>`).join('')}</table></div>`;}
@@ -1014,7 +1250,7 @@ function addC(){const n=$('#nc').value.trim();if(!n)return;if(S.customers.some(c
   const c={id:'c'+Date.now(),name:n};S.customers.push(c);cur=cur||c.id;save();render()}
 async function renC(id){const n=await askText('Yeni ad:',cname(id));if(n&&n.trim()){S.customers.find(c=>c.id===id).name=n.trim();save();render()}}
 function delC(id){if(!confirm(cname(id)+' ve tüm verileri silinsin mi?'))return;
-  S.customers=S.customers.filter(c=>c.id!==id);['orders','ordB','ord12','budget','revize','actual','products','series','prev'].forEach(t=>{if(S[t])delete S[t][id]});if(cur===id)cur=null;save();render()}
+  S.customers=S.customers.filter(c=>c.id!==id);['orders','ordB','ord12','budget','revize','actual','products','series','prev'].forEach(t=>{if(S[t])delete S[t][id]});if(S.fc&&S.fc.drafts)delete S.fc.drafts[id];if(cur===id)cur=null;save();render()}
 
 async function refresh(){
   clearTimeout(tm);
@@ -1181,7 +1417,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{el.disabled=true;el.readOnly=true})}
-function render(){if(RO&&RO_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor})[T]();roDecorate();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(RO&&RO_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor})[T]();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();
