@@ -5,6 +5,8 @@ const { createStore, migrateLegacy, hasLegacy, SHARED_NAME_PLAIN, SHARED_NAME_EN
 const { createAuth } = require('./guvenlik');
 const { createIslem } = require('./islem');
 
+// Program adı "Sipariş Takip Sistemi" oldu; ayarlar, önbellek ve yedekler eski klasöründe kalır (mevcut kurulumlar etkilenmez)
+app.setPath('userData', require('path').join(app.getPath('appData'), 'İlaç Sipariş Takip'));
 app.setAppUserModelId('tr.ilac.siparistakip');
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
@@ -29,7 +31,7 @@ const page = name => path.join(__dirname, 'app', name);
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 900, minHeight: 600, show: false,
-    title: 'İlaç Sipariş Takip', icon: path.join(__dirname, 'build', 'icon.png'),
+    title: 'Sipariş Takip Sistemi', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(true);
@@ -123,7 +125,7 @@ function buildMenu() {
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools', label: 'Geliştirici araçları' }]) ] },
     { label: 'Yardım', submenu: [
       { label: 'Hakkında', click: async () => { const o = auth && auth.oturum(), i = store ? store.info() : {};
-        dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'İlaç Sipariş Takip',
+        dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'Sipariş Takip Sistemi',
           detail: 'Sürüm ' + app.getVersion() + (o ? '\nKullanıcı: ' + o.ad + ' (' + o.u + ') — ' + o.rolAd : '') + (adm ? '\nVeri klasörü: ' + store.paths.dataDir + (i.sharedDir ? '\nOrtak klasör: ' + i.sharedDir : '') : ''), buttons: ['Tamam'] }); } } ] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));

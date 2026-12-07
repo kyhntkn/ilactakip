@@ -1,4 +1,4 @@
-# İlaç Sipariş Takip – Masaüstü Uygulaması
+# Sipariş Takip Sistemi – Masaüstü Uygulaması
 
 Sipariş / bütçe / fiili takip masaüstü programı (Electron). Yalnızca masaüstü uygulaması olarak çalışır (tarayıcı sürümü kapatıldı).
 Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalışır.
@@ -22,7 +22,7 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
 - **Son kayıt zamanı:** Ekranın üst çubuğunda `💾 Son kayıt: gg.aa.yyyy ss:dd:ss` olarak görünür (ortak alan durumu da yanında).
 - **Kayıtlar program içinde tutulur:** Veri, bilgisayardaki uygulama klasöründe saklanır (tarayıcı belleğine bağlı değildir, tarayıcı temizlenince silinmez).
   - Dosya: `siparis_verileri_sifreli.json` (şifreli) — program içinde **Dosya → Veri klasörünü aç** ile açılır (yönetici).
-  - Windows'ta genelde: `%APPDATA%\İlaç Sipariş Takip\veri\`
+  - Windows'ta genelde: `%APPDATA%\İlaç Sipariş Takip\veri\` (eski adıyla kalır; mevcut kurulumların ayarları korunur)
 - **Otomatik yedek:** En sık 10 dakikada bir önceki sürüm `yedekler` klasörüne alınır (son 40 adet) + her güne ait bir günlük yedek (son 90 gün). **Dosya → Yedekler klasörünü aç.**
 - **SQL (SQLite) yedek:** Her gün bir `sql_gunluk_YYYYAAGG.db.sifreli` (şifreli) veritabanı yedeği de yazılır (yerelde son 60, ortak klasörde son 180 gün; en sık saatte bir yenilenir). Şifresiz `.db` *Yedek / Rapor → SQL yedek al (.db)* ile elle alınır (yönetici); *Yedekten geri yükle* şifreli ve şifresiz `.json` / `.db` dosyalarını kabul eder. Dosya standart SQLite'tır: "DB Browser for SQLite" ile açılıp SQL sorgusu yazılabilir, Excel / Power BI ile bağlanılabilir. Tablolar: `musteriler`, `urunler`, `siparisler`, `siparis_12ay`, `butce`, `revize_butce`, `fiili`, `seriler`, `faturalar`, `siparis_arsivi`, `bilgi`; tam veri `ham_veri` tablosundadır (geri yükleme buradan yapılır).
 - **Çevrimdışı çalışır:** Excel kütüphaneleri programın içindedir; internet gerekmez.
@@ -51,7 +51,7 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
   | `yedekler/` | `surum_`, `gunluk_`, `cakisma_`, `ortak_onceki_`, `bozuk_` yedekleri (şifreli JSON), `sql_gunluk_` SQL yedekleri (`.db.sifreli`) ve `kullanicilar_` (kullanıcı dosyası yedekleri; kullanıcı dosyası silinirse en yenisi `siparis_kullanicilar.json` adıyla geri kopyalanır) |
 
   **1.0.x'ten geçiş:** Ortak klasör zaten seçiliyse ayar korunur, eski ortak dosya okunur ve ilk kayıtta yeni biçime geçer. Tüm kullanıcıların **aynı anda 1.1.0'a geçmesi** gerekir; eski sürüm kilide uymaz.
-- **Taşınabilir sürüm:** `IlacSiparisTakip-Tasinabilir-*.exe` kurulum gerektirmez; ortak bir klasöre/USB'ye konup oradan çalıştırılabilir.
+- **Taşınabilir sürüm:** `SiparisTakipSistemi-Tasinabilir-*.exe` kurulum gerektirmez; ortak bir klasöre/USB'ye konup oradan çalıştırılabilir.
 
 ## GitHub'da derleme (kurulum dosyalarını üretme)
 1. GitHub'da yeni bir **özel (private)** depo oluşturun.
@@ -60,7 +60,7 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
    - Ya da komut satırı: `git init && git add . && git commit -m "ilk" && git branch -M main && git remote add origin <depo-adresi> && git push -u origin main`
 3. Depoda **Actions → "Uygulamayı derle" → Run workflow** deyin. (Yaklaşık 5–10 dk.)
 4. İş bitince çalıştırma sayfasının altındaki **Artifacts** bölümünden indirin:
-   - `uygulama-windows-latest` → `IlacSiparisTakip-Kurulum-1.1.0.exe` (kurulum) ve `IlacSiparisTakip-Tasinabilir-1.1.0.exe`
+   - `uygulama-windows-latest` → `SiparisTakipSistemi-Kurulum-1.1.0.exe` (kurulum) ve `SiparisTakipSistemi-Tasinabilir-1.1.0.exe`
    - `uygulama-macos-latest` → `.dmg`, `uygulama-ubuntu-latest` → `.AppImage`  (yalnızca Windows lazımsa diğerlerini yok sayın)
 5. Alternatif: `git tag v1.1.0 && git push --tags` → derleme bitince dosyalar **Releases** sayfasına da eklenir.
 

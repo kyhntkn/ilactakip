@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>İlaç Sipariş Takip</title>
+<title>Sipariş Takip Sistemi</title>
 <script src="vendor/xlsx.bundle.js"></script>
 <script src="vendor/exceljs.min.js"></script>
 <script src="sqlite-yedek.js"></script>
@@ -127,11 +127,11 @@ body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.k
 @media print{body.ro *{display:none!important}}
 </style>
 <script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
-<header><span id="sirketMarka"></span><span class="ttl">İlaç Sipariş Takip <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
+<header><span id="sirketMarka"></span><span class="ttl">Sipariş Takip Sistemi <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
 <div id="modeBar" class="noprint"></div><nav id="tabs"></nav><main id="app"></main><div id="roToast"></div>
 <script>
 // Tarayıcı sürümü kapatıldı: veriler şifreli saklanır ve giriş gerekir; yalnızca masaüstü uygulaması çalışır.
-if(!window.desktop){document.body.innerHTML='<div style="max-width:560px;margin:60px auto;font:15px system-ui;padding:20px"><h2>Masaüstü uygulaması gerekli</h2><p>İlaç Sipariş Takip artık yalnızca masaüstü uygulamasıyla çalışır: veriler şifreli saklanır ve kullanıcı girişi gerekir. Tarayıcı sürümü kapatıldı.</p></div>';throw new Error('masaustu')}
+if(!window.desktop){document.body.innerHTML='<div style="max-width:560px;margin:60px auto;font:15px system-ui;padding:20px"><h2>Masaüstü uygulaması gerekli</h2><p>Sipariş Takip Sistemi artık yalnızca masaüstü uygulamasıyla çalışır: veriler şifreli saklanır ve kullanıcı girişi gerekir. Tarayıcı sürümü kapatıldı.</p></div>';throw new Error('masaustu')}
 if(!window.desktop.oturum){location.replace('giris.html');throw new Error('giris')}
 if(window.desktop){const _a=window.alert.bind(window),_c=window.confirm.bind(window);
   window.alert=m=>{_a(m);desktop.refocus()};window.confirm=m=>{const r=_c(m);desktop.refocus();return r}}
@@ -1610,7 +1610,7 @@ function skTaslak(){const v=id=>{const e=document.getElementById(id);return e?e.
 async function sirketYukle(){try{const r=await desktop.sirketAl();SIRKET=r&&!r.hata?r:null}catch(e){SIRKET=null}sirketUygula()}
 function sirketUygula(){const e=document.getElementById('sirketMarka'),s=SIRKET;
   if(e)e.innerHTML=s&&s.ad?`${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<span>${esc(s.ad)}</span>`:'';
-  document.title='İlaç Sipariş Takip'+(s&&s.ad?' — '+s.ad:'');if(T==='sirket')render()}
+  document.title='Sipariş Takip Sistemi'+(s&&s.ad?' — '+s.ad:'');if(T==='sirket')render()}
 const skIletisim=s=>[s.tel&&'Tel: '+s.tel,s.eposta&&'E-posta: '+s.eposta].filter(Boolean).join(' · ');
 const skVergi=s=>s.vd||s.vno?(s.vd?'Vergi Dairesi: '+s.vd:'')+(s.vd&&s.vno?' · ':'')+(s.vno?(s.vno.length===11?'TCKN: ':'VKN: ')+s.vno:''):'';
 function sirketBaslikHTML(){const s=SIRKET;if(!s||!s.ad)return '';
