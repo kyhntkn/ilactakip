@@ -68,7 +68,7 @@ td input.fcch{border-color:var(--nv-out);font-weight:700}
 @page{size:A4 landscape;margin:8mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}nav,header,.noprint{display:none!important}body{background:#fff;font-size:9px}
 main{padding:0}.card{border:0;padding:0;overflow:visible;margin-bottom:8px}table{font-size:7px;width:100%}th,td{padding:1px 3px}th{position:static}
-td.l{white-space:normal}h2{font-size:13px;margin:0 0 6px}h3{font-size:10px;margin:4px 0}tr{page-break-inside:avoid}
+td.l{white-space:normal}#app .tkay{overflow:visible}h2{font-size:13px;margin:0 0 6px}h3{font-size:10px;margin:4px 0}tr{page-break-inside:avoid}
 #app td.nv-row,#app td.nv-col,#app td.nv-rh,#app td.nv-cur,#app th.nv-hd{background:inherit!important;box-shadow:none!important}}
 .cmpt{font-size:12px}.cmpt th,.cmpt td{padding:3px 5px}.cmpt td.l{white-space:normal;min-width:110px}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -104,6 +104,7 @@ header .hbtn2{background:transparent;color:#fff;border:1px solid rgba(255,255,25
 body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.kilitli header .hr{visibility:hidden}
 .kodkutu{font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;background:var(--th);border-radius:8px;padding:12px;text-align:center;word-break:break-all;margin:10px 0}
 /* geniş tablolar: sabit alt kaydırma çubuğu, sabit sol sütunlar, sabit başlık */
+#app .tkay{overflow-x:auto;max-width:100%}
 #hScroll{position:fixed;bottom:0;height:18px;overflow-x:auto;overflow-y:hidden;z-index:60;display:none;background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -2px 6px var(--sh)}
 #hScroll>div{height:1px}
 #app td.sabit-sol,#app th.sabit-sol{position:sticky;z-index:2;background-color:var(--card)}
@@ -114,7 +115,7 @@ body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.k
 #app th,#app td{border:0;border-right:1px solid var(--bd2);border-bottom:1px solid var(--bd2)}
 #app tr>:first-child{border-left:1px solid var(--bd2)}#app tr:first-child>*{border-top:1px solid var(--bd2)}
 /* ilk sabit sütunun solundaki kart boşluğunu kapat */
-#app .sabit-ilk::before{content:'';position:absolute;top:-1px;bottom:-1px;left:-17px;width:16px;background:var(--card)}
+
 #app td.sabit-sol.nv-row,#app td.sabit-sol.nv-col{background-color:var(--nv-row)}
 #app th.baslik-kayik{z-index:3}#app th.baslik-kayik.sabit-sol{z-index:5}
 #roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2630;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}
@@ -288,7 +289,10 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.active
 const HS=document.createElement('div');HS.id='hScroll';HS.className='noprint';HS.innerHTML='<div></div>';document.body.appendChild(HS);
 let hsKart=null,hsSync=false;
 HS.addEventListener('scroll',()=>{if(hsSync){hsSync=false;return}if(hsKart){hsSync=true;hsKart.scrollLeft=HS.scrollLeft}});
-function kartlar(){return [...document.querySelectorAll('#app .card')].filter(c=>c.scrollWidth>c.clientWidth+2)}
+// Her üst düzey tablo kendi yatay kaydırma kutusuna (.tkay) alınır: yana kayan yalnızca tablodur; kart başlığı, seçimler ve düğmeler yerinde kalır
+function sarmala(){document.querySelectorAll('#app table').forEach(t=>{if(t.parentElement.closest('table')||t.parentElement.classList.contains('tkay'))return;
+  const w=document.createElement('div');w.className='tkay';t.parentNode.insertBefore(w,t);w.appendChild(t)})}
+function kartlar(){return [...document.querySelectorAll('#app .tkay')].filter(c=>c.scrollWidth>c.clientWidth+2)}
 function hsGuncelle(){
   const vh=window.innerHeight;let k=null;
   if(!document.body.classList.contains('kilitli'))for(const c of kartlar()){const r=c.getBoundingClientRect();if(r.top<vh-60&&r.bottom>vh){k=c;break}}
@@ -319,10 +323,10 @@ function baslikSabitle(){
     let y=0;if(r.top<0&&r.bottom>h*2.5)y=Math.min(-r.top,r.height-h*2);
     const v=y>0?`translateY(${Math.round(y)}px)`:'';
     if(hr.dataset.ty!==v){hr.dataset.ty=v;[...hr.cells].forEach(c=>{c.style.transform=v;c.classList.toggle('baslik-kayik',y>0)})}})}
-let tdRaf=0;function tabloDuzen(tam){cancelAnimationFrame(tdRaf);tdRaf=requestAnimationFrame(()=>{if(tam)solSabitle();baslikSabitle();hsGuncelle()})}
+let tdRaf=0;function tabloDuzen(tam){cancelAnimationFrame(tdRaf);tdRaf=requestAnimationFrame(()=>{if(tam){sarmala();solSabitle()}baslikSabitle();hsGuncelle()})}
 window.addEventListener('scroll',()=>tabloDuzen(false),{passive:true});
 window.addEventListener('resize',()=>tabloDuzen(true));
-document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('card'))tabloDuzen(false)},{capture:true,passive:true});
+document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('tkay'))tabloDuzen(false)},{capture:true,passive:true});
 new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(()=>{navInit();tabloDuzen(true)},0)}).observe(document.getElementById('app'),{childList:true,subtree:true});
 let T='genel',cur=null;
 const fmt=n=>(n||0).toLocaleString('tr-TR',{maximumFractionDigits:0});
@@ -1602,7 +1606,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{if(el.closest('.romuaf'))return;const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{if(el.closest('.romuaf'))return;el.disabled=true;el.readOnly=true})}
-function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler})[T]();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler})[T]();sarmala();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();
