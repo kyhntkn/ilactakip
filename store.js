@@ -137,7 +137,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     shared: { state: 'off', at: null }, lock: null, req: null,
     lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastShDb: 0, lastLocDb: 0, lastBeat: 0, beatNo: 0, prompting: false
   };
-  let epoch = 1, q = Promise.resolve(), timer = null, polling = false, stopped = false, latestJson = null;
+  let epoch = 1, q = Promise.resolve(), timer = null, polling = false, stopped = false, latestJson = null, forceNext = false;
 
   const queue = fn => { const r = q.then(fn, fn); q = r.catch(() => {}); return r; };
   const op = (p, ms = T.op) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Ortak alana ulaşılamadı (zaman aşımı)')), ms))]);
@@ -441,7 +441,13 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
 
   async function doSave() {
     if (latestJson === null) return status();
-    const json = latestJson; latestJson = null;
+    const json = latestJson, force = forceNext; latestJson = null; forceNext = false;
+    // Veri son kayıtla birebir aynıysa hiçbir şey yazma: sürüm artmaz, ortak dosyaya ve yedeklere dokunulmaz.
+    // (Yalnızca ortak alana gönderilmeyi bekleyen eski bir değişiklik varsa onu göndermeyi dener.)
+    if (!force && st.env && json === st.env.json) {
+      if (cfg.sharedDir && cfg.pending) await pushPending();
+      push(); return { ...status(), unchanged: true };
+    }
     // Ortak alana gönderilmeyi bekleyen değişiklik varsa aynı sürüm numarası korunur; yoksa bir artar.
     const base = st.env ? st.env.meta.rev || 0 : 0;
     const env = mkEnv(json, cfg.sharedDir && cfg.pending ? Math.max(1, base) : base + 1);
@@ -570,7 +576,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   // Veri anahtarı yenilendi (kullanıcı silindi): düzenleyen bizsek ya da tek bilgisayardaysak veriyi yeni anahtarla yeniden yaz
   function reencrypt() {
     if (!crypt || !st.env || !canEdit || st.mode === 'view') return Promise.resolve(status());
-    latestJson = st.env.json; return queue(doSave);
+    latestJson = st.env.json; forceNext = true; return queue(doSave); // içerik aynı ama yeni anahtarla yazılmalı
   }
   // Seçilen yedek dosyasını aç (şifreli JSON zarfı ya da şifreli .db) → ham veri metni
   function openBackup(name, buf) {
