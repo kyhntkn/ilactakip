@@ -127,6 +127,7 @@ function createAuth({ userDir, identityHost } = {}) {
   // Kullanıcı dosyasını oku: önce ortak/asıl yer, ulaşılamazsa bu bilgisayardaki imzalı kopya (çevrimdışı giriş)
   async function readKr(c) {
     let kr = null, yer = 'asil', erisim = true;
+    if (!c.sharedDir) await fsp.mkdir(dataDir, { recursive: true }).catch(() => {}); // yeni kurulum: yerel veri klasörü henüz yok
     try { kr = JSON.parse(await fsp.readFile(krFile(c), 'utf8')); }
     catch (e) {
       if (e.code !== 'ENOENT') erisim = false;
