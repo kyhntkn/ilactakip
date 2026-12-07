@@ -305,8 +305,10 @@ function solSabitle(){
       if(t.parentElement.closest('table'))return;
       const hr=[...t.rows].find(r=>r.querySelector('th'));if(!hr)return;
       let n=0;for(const c of hr.cells){if(c.tagName==='TH'&&c.classList.contains('l')&&(c.colSpan||1)===1)n++;else break}
-      if(!n)return;const c0=hr.cells[0],lefts=[...hr.cells].slice(0,n).map(c=>c.offsetLeft-c0.offsetLeft);
-      const tw=hr.cells[n-1].offsetLeft+hr.cells[n-1].offsetWidth-c0.offsetLeft;if(tw>kart.clientWidth*0.5)return;   // dar ekranda sabitleme yapma
+      if(!n)return;const c0=hr.cells[0],genis=k=>hr.cells[k-1].offsetLeft+hr.cells[k-1].offsetWidth-c0.offsetLeft;
+      // Sığdığı kadar baştaki sütunu sabitle (en fazla kart genişliğinin %55'i; ör. Malzeme Kodu + Ürün sabit, geniş Açıklama kayar)
+      while(n>0&&genis(n)>kart.clientWidth*0.55)n--;if(!n)return;
+      const lefts=[...hr.cells].slice(0,n).map(c=>c.offsetLeft-c0.offsetLeft);
       for(const row of t.rows){let x=0;for(const c of row.cells){const sp=c.colSpan||1;if(x>=n)break;if(x+sp<=n){c.classList.add('sabit-sol');c.style.left=lefts[x]+'px';if(x===0)c.classList.add('sabit-ilk');if(x+sp===n)c.classList.add('sabit-son')}x+=sp}}})}}
 // Sabit başlık: tablo ekranın üstünden taşınca başlık satırı aşağı kaydırılır (kartın yatay kaydırması bozulmadan)
 function baslikSabitle(){
