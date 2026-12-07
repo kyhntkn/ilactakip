@@ -12,14 +12,18 @@
 //   siparis_kilit.json           düzenleme kilidi (kim, hangi bilgisayar; ~15 sn'de bir tazelenir)
 //   siparis_istek.json           "düzenleme hakkını iste" isteği
 //   kayit_defteri.txt            kim, ne zaman kaydetti / düzenlemeyi aldı-bıraktı
-//   yedekler/                    sürüm, günlük ve çakışma yedekleri
+//   yedekler/                    sürüm, günlük ve çakışma yedekleri (JSON) + günlük SQL yedeği (sql_gunluk_YYYYAAGG.db)
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const SqliteYedek = require('./app/sqlite-yedek.js');
 
-const SHARED_NAME = 'siparis_verileri_ortak.json';
+const SHARED_NAME_PLAIN = 'siparis_verileri_ortak.json';   // eski (şifresiz) sürümler
+const SHARED_NAME_ENC = 'siparis_verileri_sifreli.json';    // şifreli sürüm (eski sürümler bu dosyayı görmez, üzerine yazamaz)
+const LOCAL_NAME_PLAIN = 'siparis_verileri.json', LOCAL_NAME_ENC = 'siparis_verileri_sifreli.json';
+const SHARED_NAME = SHARED_NAME_PLAIN;
 const LOCK_NAME = 'siparis_kilit.json';
 const REQ_NAME = 'siparis_istek.json';
 const LOG_NAME = 'kayit_defteri.txt';
@@ -31,10 +35,11 @@ const DEFAULT_T = {
   stale: 90000,       // bu kadar süre tazelenmeyen kilit "terk edilmiş" sayılır
   reqAnswer: 120000,  // düzenleme isteğine cevap verilmezse kilit bu süre sonra bırakılır
   reqMaxAge: 300000,  // bundan eski istekler yok sayılır
-  bakEvery: 10 * 60 * 1000
+  bakEvery: 10 * 60 * 1000,
+  dbEvery: 60 * 60 * 1000   // günlük SQL (.db) yedeği en fazla saatte bir yenilenir
 };
-const KEEP_LOCAL = { yedek_: 40, gunluk_: 90, yerel_onceki_: 20, cakisma_: 50 };
-const KEEP_SHARED = { surum_: 200, gunluk_: 180, cakisma_: 100, ortak_onceki_: 50, bozuk_: 20 };
+const KEEP_LOCAL = { yedek_: 40, gunluk_: 90, yerel_onceki_: 20, cakisma_: 50, sql_gunluk_: 60 };
+const KEEP_SHARED = { surum_: 200, gunluk_: 180, cakisma_: 100, ortak_onceki_: 50, bozuk_: 20, sql_gunluk_: 180 };
 
 const pad = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -68,17 +73,28 @@ async function writeAtomic(file, text) {
 }
 
 // Kayıt zarfı. "data" ham S verisidir; sha, data'nın JSON metninin SHA-256 özetidir.
-function makeEnv(json, rev, idn = ident()) {
-  const meta = { id: crypto.randomUUID(), rev: rev || 1, savedAt: new Date().toISOString(), savedBy: idn.by, sha: sha(json) };
-  const text = '{"format":"ilac-siparis-takip","v":2,"id":' + JSON.stringify(meta.id) + ',"rev":' + meta.rev +
-    ',"savedAt":' + JSON.stringify(meta.savedAt) + ',"savedBy":' + JSON.stringify(meta.savedBy) +
-    ',"sha":' + JSON.stringify(meta.sha) + ',"data":' + json + '}';
+// crypt verilirse (giriş yapılmış oturum) veri AES-256-GCM ile şifrelenir: "enc" alanı; "data" alanı yazılmaz (v3).
+function makeEnv(json, rev, idn = ident(), crypt = null, keepMeta = null) {
+  const meta = keepMeta ? { ...keepMeta, sha: sha(json) } : { id: crypto.randomUUID(), rev: rev || 1, savedAt: new Date().toISOString(), savedBy: idn.by, sha: sha(json) };
+  const head = ',"id":' + JSON.stringify(meta.id) + ',"rev":' + meta.rev +
+    ',"savedAt":' + JSON.stringify(meta.savedAt) + ',"savedBy":' + JSON.stringify(meta.savedBy) + ',"sha":' + JSON.stringify(meta.sha);
+  const text = crypt
+    ? '{"format":"ilac-siparis-takip","v":3' + head + ',"enc":' + JSON.stringify(crypt.sifrele(json)) + '}'
+    : '{"format":"ilac-siparis-takip","v":2' + head + ',"data":' + json + '}';
   return { text, json, meta };
 }
 
-function parseEnv(text, mtime) {
+function parseEnv(text, mtime, crypt = null, allowPlain = !crypt) {
   if (!text.trim()) throw new CorruptError('Dosya boş');
   let o; try { o = JSON.parse(text); } catch (e) { throw new CorruptError('Dosya okunamadı (yarım ya da bozuk): ' + e.message); }
+  if (o && o.format === 'ilac-siparis-takip' && o.enc) {
+    if (!crypt) throw new CorruptError('Dosya şifreli; açmak için giriş gerekir');
+    const json = crypt.coz(o.enc); // anahtar yoksa e.anahtarYok; şifreli içerik bozuksa GCM doğrulaması hata verir
+    if (o.sha && sha(json) !== o.sha) throw new CorruptError('Sağlama tutmadı (dosya bozuk)');
+    return { text, json, meta: { id: o.id || null, rev: o.rev || 0, savedAt: o.savedAt, savedBy: o.savedBy, sha: o.sha || sha(json) } };
+  }
+  // Giriş yapılmışken şifresiz veri kabul edilmez (klasöre yazabilen biri sahte veri koyamasın). Yalnızca geçişte izin verilir.
+  if (!allowPlain && o && (o.data || Array.isArray(o.customers))) throw new CorruptError('Şifresiz veri dosyası reddedildi');
   if (o && o.format === 'ilac-siparis-takip' && o.data && Array.isArray(o.data.customers)) {
     const json = JSON.stringify(o.data);
     if (o.sha && sha(json) !== o.sha) throw new CorruptError('Sağlama tutmadı (dosya bozuk)');
@@ -92,21 +108,24 @@ function parseEnv(text, mtime) {
 }
 
 // Dosyayı oku. Yoksa null.
-async function readEnv(file) {
+async function readEnv(file, crypt = null, allowPlain) {
   let text;
   try { text = await fsp.readFile(file, 'utf8'); }
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
   let mtime; try { mtime = (await fsp.stat(file)).mtime; } catch (e) {}
-  return parseEnv(text, mtime);
+  return parseEnv(text, mtime, crypt, allowPlain);
 }
 
-function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity }) {
+function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null }) {
   const T = { ...DEFAULT_T, ...(timing || {}) };
   const me = identity || ident();
   const session = crypto.randomUUID();
   const dataDir = path.join(userDir, 'veri');
   const bakDir = path.join(dataDir, 'yedekler');
-  const LOCAL = path.join(dataDir, 'siparis_verileri.json');
+  const LOCAL = path.join(dataDir, crypt ? LOCAL_NAME_ENC : LOCAL_NAME_PLAIN);
+  const SHARED = crypt ? SHARED_NAME_ENC : SHARED_NAME_PLAIN;
+  const mkEnv = (json, rev) => makeEnv(json, rev, me, crypt);
+  const rdEnv = file => readEnv(file, crypt);
   const CFG = path.join(userDir, 'ayarlar.json');
   flushRenderer = flushRenderer || (async () => {});
   pushData = pushData || (() => {});
@@ -116,7 +135,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   const st = {
     mode: 'local', env: null, err: null, notice: null,
     shared: { state: 'off', at: null }, lock: null, req: null,
-    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastBeat: 0, beatNo: 0, prompting: false
+    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastShDb: 0, lastLocDb: 0, lastBeat: 0, beatNo: 0, prompting: false
   };
   let epoch = 1, q = Promise.resolve(), timer = null, polling = false, stopped = false, latestJson = null;
 
@@ -124,7 +143,11 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   const op = (p, ms = T.op) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Ortak alana ulaşılamadı (zaman aşımı)')), ms))]);
   const S = name => path.join(cfg.sharedDir, name);
   const shBak = () => path.join(cfg.sharedDir, 'yedekler');
-  const saveCfg = () => writeAtomic(CFG, JSON.stringify(cfg, null, 1)).catch(() => {});
+  // Ayar dosyasını başka modüller de kullanır (giriş: sabitlenen yönetici anahtarı vb.); yalnızca kendi alanlarımızı güncelle
+  const saveCfg = async () => {
+    let cur = {}; try { cur = JSON.parse(await fsp.readFile(CFG, 'utf8')); } catch (e) {}
+    await writeAtomic(CFG, JSON.stringify({ ...cur, sharedDir: cfg.sharedDir, sharedId: cfg.sharedId, pending: cfg.pending }, null, 1)).catch(() => {});
+  };
   const ask = o => Promise.resolve().then(() => msgBox(o)).catch(() => -1);
   const tell = o => { ask({ type: 'info', buttons: ['Tamam'], ...o }); }; // beklemeden göster
 
@@ -152,6 +175,22 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     await op(writeAtomic(path.join(shBak(), name), text));
     await prune(shBak(), prefix, KEEP_SHARED).catch(() => {});
   }
+  // Kayıt zarfından SQLite veritabanı (.db) üret. Hata JSON yedeğini asla engellemez; sadece kayıt defterine yazılır.
+  // Oturum açıkken otomatik .db yedekleri şifreli yazılır (sql_gunluk_….db.sifreli); şifresiz .db'yi yalnızca yönetici elle alır.
+  function toDb(env) { const b = Buffer.from(SqliteYedek.olustur(JSON.parse(env.json), env.meta)); return crypt ? crypt.sifreleBin(b) : b; }
+  const dbExt = crypt ? '.db.sifreli' : '.db';
+  async function dbLocal(env, day) {
+    if (Date.now() - st.lastLocDb < T.dbEvery) return;
+    st.lastLocDb = Date.now();
+    try { await fsp.mkdir(bakDir, { recursive: true }); await writeAtomic(path.join(bakDir, 'sql_gunluk_' + day + dbExt), toDb(env)); await prune(bakDir, 'sql_gunluk_', KEEP_LOCAL).catch(() => {}); }
+    catch (e) { st.lastLocDb = 0; }
+  }
+  async function dbShared(env, day) {
+    if (Date.now() - st.lastShDb < T.dbEvery) return;
+    st.lastShDb = Date.now();
+    try { await bakShared(toDb(env), 'sql_gunluk_' + day + dbExt, 'sql_gunluk_'); }
+    catch (e) { st.lastShDb = 0; await log('SQL (.db) yedeği yazılamadı: ' + e.message); }
+  }
   // Yerel dosyanın bir önceki sürümünü en fazla 10 dakikada bir yedekle
   async function rotateLocal() {
     const now = Date.now();
@@ -163,6 +202,8 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     await fsp.writeFile(path.join(bakDir, 'yedek_' + s + '.json'), prev, 'utf8');
     await fsp.writeFile(path.join(bakDir, 'gunluk_' + s.slice(0, 8) + '.json'), prev, 'utf8');
     await prune(bakDir, 'yedek_', KEEP_LOCAL).catch(() => {}); await prune(bakDir, 'gunluk_', KEEP_LOCAL).catch(() => {});
+    let env = null; try { env = parseEnv(prev, null, crypt); } catch (e) {}
+    if (env) await dbLocal(env, s.slice(0, 8));
   }
   // Ortak dosyanın üzerine yazmadan önce mevcut hâlini en fazla 10 dakikada bir ortak yedeklere al
   async function rotateShared(cur) {
@@ -172,18 +213,20 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     const s = stamp();
     await bakShared(cur.text, 'surum_' + s + '_r' + (cur.meta.rev || 0) + '.json', 'surum_');
     await bakShared(cur.text, 'gunluk_' + s.slice(0, 8) + '.json', 'gunluk_');
+    await dbShared(cur, s.slice(0, 8));
   }
   async function log(what) {
     if (!cfg.sharedDir) return;
+    if (islem && islem.olay) { try { islem.olay(what); } catch (e) {} }
     const line = new Date().toLocaleString('tr-TR') + '\t' + me.by + '\t' + what + '\n';
     await op(fsp.appendFile(S(LOG_NAME), line, 'utf8')).catch(() => {});
   }
 
   async function loadLocal() {
-    try { return await readEnv(LOCAL); }
+    try { return await rdEnv(LOCAL); }
     catch (e) {
       let names = []; try { names = (await fsp.readdir(bakDir)).filter(n => /^(yedek_|gunluk_)/.test(n)).sort().reverse(); } catch (x) {}
-      for (const n of names) { try { const r = await readEnv(path.join(bakDir, n)); if (r) { st.err = 'Kayıt dosyası okunamadı; son yedekten yüklendi (' + n + ')'; return r; } } catch (x) {} }
+      for (const n of names) { try { const r = await rdEnv(path.join(bakDir, n)); if (r) { st.err = 'Kayıt dosyası okunamadı; son yedekten yüklendi (' + n + ')'; return r; } } catch (x) {} }
       throw e;
     }
   }
@@ -196,10 +239,10 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     catch (e) { const x = new Error('Ortak klasöre ulaşılamıyor: ' + (e.code || e.message)); x.offline = true; throw x; }
   }
   async function statShared() {
-    try { const s = await op(fsp.stat(S(SHARED_NAME))); return s.mtimeMs + ':' + s.size; }
+    try { const s = await op(fsp.stat(S(SHARED))); return s.mtimeMs + ':' + s.size; }
     catch (e) { if (e.code === 'ENOENT') { await reachable(); return null; } throw e; }
   }
-  async function readShared() { const r = await op(readEnv(S(SHARED_NAME))); if (!r) await reachable(); return r; }
+  async function readShared() { const r = await op(rdEnv(S(SHARED))); if (!r) await reachable(); return r; }
 
   // Veriyi göster (ve yerel önbelleğe yaz). Ekranı yeniler.
   async function adopt(cur) {
@@ -260,6 +303,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
 
   // Düzenleme hakkını almayı dene. force: terk edilmiş kilidi devral.
   async function acquire(force) {
+    if (!canEdit) return false;   // izleyici rolü düzenleme hakkı alamaz
     let got = await tryCreateLock(), how = 'düzenlemeyi aldı';
     if (!got) {
       const ls = await lockState();
@@ -372,7 +416,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
         catch (e) {
           if (!e.corrupt) throw e;
           // Kilit bizdeyken ortak dosya bozuk: bozuk hâlini sakla, üzerine sağlam veriyi yaz
-          const raw = await op(fsp.readFile(S(SHARED_NAME), 'utf8')).catch(() => '');
+          const raw = await op(fsp.readFile(S(SHARED), 'utf8')).catch(() => '');
           await bakShared(raw, 'bozuk_' + stamp() + '.json', 'bozuk_').catch(() => {});
           await log('ortak dosya bozuk bulundu, yedeklere alındı');
         }
@@ -385,7 +429,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
       if (sNow && Date.now() - st.lastShBak >= T.bakEvery && !cur) cur = await readShared().catch(() => null);
       if (cur) await rotateShared(cur).catch(() => {});
       st.myIds.add(st.env.meta.id);
-      await op(writeAtomic(S(SHARED_NAME), st.env.text));
+      await op(writeAtomic(S(SHARED), st.env.text));
       const back = await readShared(); // geri oku ve doğrula
       if (!back || back.meta.id !== st.env.meta.id || back.meta.sha !== st.env.meta.sha) throw new Error('Ortak alana yazılan veri doğrulanamadı');
       st.lastStat = await statShared();
@@ -400,12 +444,14 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     const json = latestJson; latestJson = null;
     // Ortak alana gönderilmeyi bekleyen değişiklik varsa aynı sürüm numarası korunur; yoksa bir artar.
     const base = st.env ? st.env.meta.rev || 0 : 0;
-    const env = makeEnv(json, cfg.sharedDir && cfg.pending ? Math.max(1, base) : base + 1, me);
+    const env = mkEnv(json, cfg.sharedDir && cfg.pending ? Math.max(1, base) : base + 1);
     try {
       await fsp.mkdir(bakDir, { recursive: true });
       await rotateLocal().catch(() => {});
       await writeAtomic(LOCAL, env.text);
     } catch (e) { st.err = 'Yerel kayıt hatası: ' + e.message; push(); return status(); }
+    // İşlem kaydı: bir önceki kayda göre ne değişti (yalnızca bu bilgisayardan yapılan kayıtlar)
+    if (islem && islem.veriKaydi) { try { islem.veriKaydi(st.env ? st.env.json : null, json); } catch (e) {} }
     st.err = null; st.env = env;
     if (cfg.sharedDir) {
       if (!cfg.pending) { cfg.pending = { baseId: cfg.sharedId }; await saveCfg(); }
@@ -415,6 +461,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   }
 
   function save(json, ep) {
+    if (!canEdit) return Promise.resolve({ ...status(), rejected: true });
     if (ep !== epoch) return Promise.resolve({ ...status(), stale: true });
     if (st.mode === 'view') return Promise.resolve({ ...status(), rejected: true });
     latestJson = json; // art arda gelen kayıtlar birleştirilir, en son hâl yazılır
@@ -486,6 +533,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     push(); return status();
   }
   async function requestEdit() {
+    if (!canEdit) { st.notice = 'İzleyici rolündesiniz; veri değiştiremezsiniz.'; push(); return status(); }
     if (!cfg.sharedDir || st.mode !== 'view') return status();
     return queue(async () => {
       try {
@@ -507,6 +555,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     });
   }
   async function takeover() {
+    if (!canEdit) return status();
     if (!cfg.sharedDir || st.mode !== 'view') return status();
     return queue(async () => {
       try {
@@ -517,6 +566,18 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
       } catch (e) { setShared('offline', { err: e.message }); }
       push(); return status();
     });
+  }
+  // Veri anahtarı yenilendi (kullanıcı silindi): düzenleyen bizsek ya da tek bilgisayardaysak veriyi yeni anahtarla yeniden yaz
+  function reencrypt() {
+    if (!crypt || !st.env || !canEdit || st.mode === 'view') return Promise.resolve(status());
+    latestJson = st.env.json; return queue(doSave);
+  }
+  // Seçilen yedek dosyasını aç (şifreli JSON zarfı ya da şifreli .db) → ham veri metni
+  function openBackup(name, buf) {
+    buf = Buffer.from(buf);
+    if (crypt && crypt.isBin(buf)) { const db = crypt.cozBin(buf); return JSON.stringify(SqliteYedek.oku(new Uint8Array(db))); }
+    if (buf.subarray(0, 15).toString('latin1') === 'SQLite format 3') return JSON.stringify(SqliteYedek.oku(new Uint8Array(buf)));
+    return parseEnv(buf.toString('utf8'), null, crypt, true).json;
   }
   function dismissNotice() { st.notice = null; if (st.req && st.req.denied) st.req = null; push(); return status(); }
   async function refresh() { await queue(poll); return status(); }
@@ -569,7 +630,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     if (st.mode === 'edit') await release('ortak bağlantı kaldırıldı');
     cfg.sharedDir = null; cfg.sharedId = null; cfg.pending = null;
     await saveCfg();
-    st.mode = 'local'; st.lock = null; st.req = null; setShared('off'); epoch++;
+    st.mode = canEdit ? 'local' : 'view'; st.lock = null; st.req = null; setShared('off'); epoch++;
     if (st.env) pushData(st.env.json, epoch);
     push(); return status();
   }
@@ -583,8 +644,9 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
       if (cfg.pendingShared && !cfg.pending) cfg.pending = { baseId: cfg.lastSharedId };
       delete cfg.lastSharedId; delete cfg.pendingShared; await saveCfg();
     }
-    const loc = await loadLocal().catch(e => { st.err = 'Kayıt dosyası okunamadı: ' + e.message; return null; });
+    const loc = await loadLocal().catch(e => { if (!e.anahtarYok) st.err = 'Kayıt dosyası okunamadı: ' + e.message; return null; });
     if (loc) st.env = loc;
+    if (!canEdit && !cfg.sharedDir) st.mode = 'view';
     if (cfg.sharedDir) {
       st.mode = 'view'; setShared('offline');
       // Açılışta: kilit boşsa (ya da bu bilgisayarda kapanmadan kalmışsa) düzenleme hakkını al
@@ -617,13 +679,53 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
 
   return {
     start, shutdown, status, queue, save, release, requestEdit, cancelRequest, takeover, dismissNotice, refresh,
-    setSharedDir, clearShared,
+    setSharedDir, clearShared, reencrypt, openBackup, canEdit,
     boot: () => ({ json: st.env ? st.env.json : null, epoch, status: status() }),
     info: () => ({ dataFile: LOCAL, dataDir, backupDir: bakDir, sharedDir: cfg.sharedDir,
-      sharedFile: cfg.sharedDir ? S(SHARED_NAME) : null, sharedBackupDir: cfg.sharedDir ? shBak() : null, logFile: cfg.sharedDir ? S(LOG_NAME) : null }),
+      sharedFile: cfg.sharedDir ? S(SHARED) : null, sharedBackupDir: cfg.sharedDir ? shBak() : null, logFile: cfg.sharedDir ? S(LOG_NAME) : null }),
     paths: { dataDir, bakDir, LOCAL },
     _debug: () => ({ cfg, st, epoch, session })
   };
 }
 
-module.exports = { createStore, readEnv, parseEnv, makeEnv, writeAtomic, SHARED_NAME, LOCK_NAME, REQ_NAME };
+// ---------- eski (şifresiz) dosyaların şifrelenmesi ----------
+// dir içindeki şifresiz veri dosyası şifreli adıyla yazılır; yedekler/ altındaki şifresiz JSON ve .db yedekleri şifrelenir.
+// Şifresiz kopyalar silinir. Bozuk/tanınmayan dosyalar da içerikleri şifrelenerek ".sifreli" olarak saklanır.
+async function migrateLegacy(dir, crypt, { plainName, encName, idn } = {}) {
+  const res = { veri: false, yedek: 0 };
+  const plain = path.join(dir, plainName), enc = path.join(dir, encName);
+  let pt = null; try { pt = await fsp.readFile(plain, 'utf8'); } catch (e) {}
+  if (pt !== null) {
+    let hasEnc = false; try { await fsp.stat(enc); hasEnc = true; } catch (e) {}
+    let env = null; try { env = parseEnv(pt, null, null, true); } catch (e) {}
+    if (env && !hasEnc) { await writeAtomic(enc, makeEnv(env.json, env.meta.rev, idn, crypt, env.meta).text); res.veri = true; }
+    const bd = path.join(dir, 'yedekler'); await fsp.mkdir(bd, { recursive: true });
+    if (env) await writeAtomic(path.join(bd, 'eski_sifresiz_' + stamp() + '.json'), makeEnv(env.json, env.meta.rev, idn, crypt, env.meta).text);
+    else await writeAtomic(path.join(bd, 'eski_sifresiz_' + stamp() + '.json.sifreli'), crypt.sifreleBin(Buffer.from(pt, 'utf8')));
+    await fsp.unlink(plain);
+  }
+  const bd = path.join(dir, 'yedekler');
+  let names = []; try { names = await fsp.readdir(bd); } catch (e) {}
+  for (const n of names) {
+    const f = path.join(bd, n);
+    if (n.startsWith('.') || n.endsWith('.sifreli') || n.startsWith('kullanicilar_')) continue;
+    let buf; try { buf = await fsp.readFile(f); } catch (e) { continue; }
+    if (n.endsWith('.json')) {
+      let o = null; try { o = JSON.parse(buf.toString('utf8')); } catch (e) {}
+      if (o && o.enc) continue;                                   // zaten şifreli
+      let env = null; try { env = parseEnv(buf.toString('utf8'), null, null, true); } catch (e) {}
+      if (env) await writeAtomic(f, makeEnv(env.json, env.meta.rev, idn, crypt, env.meta).text);
+      else { await writeAtomic(f + '.sifreli', crypt.sifreleBin(buf)); await fsp.unlink(f); }
+      res.yedek++;
+    } else if (n.endsWith('.db') || buf.subarray(0, 15).toString('latin1') === 'SQLite format 3') {
+      await writeAtomic(f + '.sifreli', crypt.sifreleBin(buf)); await fsp.unlink(f); res.yedek++;
+    }
+  }
+  return res;
+}
+const hasLegacy = async dir => {
+  for (const n of [SHARED_NAME_PLAIN, LOCAL_NAME_PLAIN]) { try { await fsp.stat(path.join(dir, n)); return true; } catch (e) {} }
+  try { return (await fsp.readdir(path.join(dir, 'yedekler'))).some(n => (n.endsWith('.json') && !n.startsWith('kullanicilar_')) || n.endsWith('.db')) && true; } catch (e) { return false; }
+};
+
+module.exports = { createStore, readEnv, parseEnv, makeEnv, writeAtomic, migrateLegacy, hasLegacy, SHARED_NAME, SHARED_NAME_PLAIN, SHARED_NAME_ENC, LOCAL_NAME_PLAIN, LOCAL_NAME_ENC, LOCK_NAME, REQ_NAME };

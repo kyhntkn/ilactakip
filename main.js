@@ -1,23 +1,30 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('path');
-const { createStore } = require('./store');
+const { createStore, migrateLegacy, hasLegacy, SHARED_NAME_PLAIN, SHARED_NAME_ENC, LOCAL_NAME_PLAIN, LOCAL_NAME_ENC } = require('./store');
+const { createAuth } = require('./guvenlik');
+const { createIslem } = require('./islem');
 
 app.setAppUserModelId('tr.ilac.siparistakip');
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
-let win = null, store = null, closing = false;
+// Akış: pencere önce giriş ekranını (app/giris.html) açar. Giriş başarılı olunca kayıt katmanı (store) şifre anahtarıyla
+// başlatılır ve ana sayfa (app/index.html) yüklenir. Anahtarlar yalnızca bu süreçte, bellekte tutulur.
+let win = null, store = null, auth = null, islem = null, islemKok = null, closing = false, authTimer = null, girisMesaji = null;
+const not = (tur, ozet, ayr) => { if (islem) islem.ekle(tur, ozet, ayr); };
 const alive = () => win && !win.isDestroyed();
 const msgBox = o => (alive() ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o)).then(r => r.response);
+const userDir = () => app.getPath('userData');
 
 // Sayfadaki bekleyen (henüz kaydedilmemiş) değişikliği kaydettir
 function flushRenderer(ms = 3000) {
-  if (!alive()) return Promise.resolve();
+  if (!alive() || !store) return Promise.resolve();
   return Promise.race([
     new Promise(res => { ipcMain.once('app:flushed', res); win.webContents.send('app:flush'); }),
     new Promise(res => setTimeout(res, ms))
   ]);
 }
+const page = name => path.join(__dirname, 'app', name);
 
 function createWindow() {
   win = new BrowserWindow({
@@ -26,7 +33,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(true);
-  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  win.loadFile(page('giris.html'));
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   // Dış adreslere gitmeyi / yeni pencere açmayı engelle
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -38,21 +45,73 @@ function createWindow() {
     e.preventDefault(); closing = true;
     try {
       await flushRenderer();
-      await Promise.race([store.shutdown(), new Promise(res => setTimeout(res, 10000))]);
+      if (store) await Promise.race([store.shutdown(), new Promise(res => setTimeout(res, 10000))]);
+      if (islem) { not('Oturum', 'Program kapatıldı'); await Promise.race([islem.bekle(), new Promise(res => setTimeout(res, 3000))]); }
     } catch (x) { /* yine de kapat */ }
+    auth && auth.cikis();
     win.destroy();
   });
   win.on('closed', () => { win = null; });
 }
 
+// ---------- oturum ----------
+async function oturumBaslat() {
+  const d = await auth.durum();
+  if (d.durum !== 'acik' || store) return;
+  const idn = auth.kimlik();
+  // Bu sürümden önce şifresiz kaydedilmiş dosyalar varsa şifrele (bu bilgisayar + ortak klasör)
+  try { await migrateLegacy(path.join(userDir(), 'veri'), auth.crypt, { plainName: LOCAL_NAME_PLAIN, encName: LOCAL_NAME_ENC, idn }); } catch (e) { console.error('yerel geçiş', e); }
+  if (d.sharedDir) { try { if (await hasLegacy(d.sharedDir)) await migrateLegacy(d.sharedDir, auth.crypt, { plainName: SHARED_NAME_PLAIN, encName: SHARED_NAME_ENC, idn }); } catch (e) { console.error('ortak geçiş', e); } }
+  const veriDir = path.join(userDir(), 'veri');
+  islemKok = d.sharedDir || veriDir;   // işlem kaydının asıl yeri (ortak klasör değişince güncellenir)
+  islem = createIslem({ kokDir: () => islemKok, yerelDir: path.join(userDir(), 'islem_kaydi_kopya'),
+    crypt: auth.crypt, kimlik: auth.kimlik, oturum: auth.oturum });
+  store = createStore({
+    userDir: userDir(), msgBox, flushRenderer, identity: idn, crypt: auth.crypt, canEdit: !auth.izleyici(),
+    islem: { veriKaydi: islem.veriKaydi, olay: w => { if (!/^kaydetti/.test(w)) not('Ortak alan', w.charAt(0).toUpperCase() + w.slice(1)); } },
+    notify: s => { if (alive()) win.webContents.send('status', s); },
+    pushData: (json, epoch) => { if (alive()) win.webContents.send('data', { json, epoch }); }
+  });
+  const o = auth.oturum();
+  not('Oturum', 'Oturum açıldı' + (o && o.kurtarma ? ' (kurtarma anahtarıyla)' : '') + ' — ' + (o ? o.rolAd : ''));
+  await store.start();
+  clearInterval(authTimer);
+  authTimer = setInterval(oturumKontrol, 5000);
+  buildMenu();
+  if (alive()) win.loadFile(page('index.html'));
+}
+async function oturumKapat(mesaj) {
+  clearInterval(authTimer); authTimer = null;
+  try { await flushRenderer(); } catch (e) {}
+  if (store) { try { await Promise.race([store.shutdown(), new Promise(res => setTimeout(res, 10000))]); } catch (e) {} store = null; }
+  if (islem) { not('Oturum', mesaj ? 'Oturum kapatıldı: ' + mesaj : 'Oturum kapatıldı'); try { await Promise.race([islem.bekle(), new Promise(res => setTimeout(res, 3000))]); } catch (e) {} }
+  islem = null; auth.cikis(); girisMesaji = mesaj || null;
+  buildMenu();
+  if (alive()) win.loadFile(page('giris.html'));
+}
+// Başka bir yönetici bu kullanıcıyı silmiş / şifresini sıfırlamış / rolünü değiştirmiş ya da anahtarı yenilemiş olabilir
+let kontrolde = false;
+async function oturumKontrol() {
+  if (kontrolde || !store) return; kontrolde = true;
+  try {
+    const r = await auth.yenile();
+    if (r.iptal) { await oturumKapat(r.iptal); return; }
+    if (r.anahtar && store) { await store.reencrypt(); not('Güvenlik', 'Veri anahtarı yenilendi; veri yeni anahtarla yeniden şifrelendi'); }
+    if (r.uyari) not('Uyarı', r.uyari);
+  } catch (e) { /* bir sonraki turda tekrar */ } finally { kontrolde = false; }
+}
+
 function buildMenu() {
+  const adm = !!(auth && auth.yonetici() && store), acik = !!store;
   const t = [
     { label: 'Dosya', submenu: [
-      { label: 'Şimdi kaydet', accelerator: 'CmdOrCtrl+S', click: () => alive() && win.webContents.send('app:saveNow') },
-      { label: 'Veri klasörünü aç (bu bilgisayar)', click: () => shell.openPath(store.paths.dataDir) },
-      { label: 'Yedekler klasörünü aç (bu bilgisayar)', click: () => shell.openPath(store.paths.bakDir) },
-      { label: 'Ortak yedekler klasörünü aç', click: () => { const i = store.info(); if (i.sharedBackupDir) shell.openPath(i.sharedBackupDir); } },
-      { label: 'Kayıt defterini aç', click: () => { const i = store.info(); if (i.logFile) shell.openPath(i.logFile); } },
+      ...(acik ? [{ label: 'Şimdi kaydet', accelerator: 'CmdOrCtrl+S', click: () => alive() && win.webContents.send('app:saveNow') }] : []),
+      ...(adm ? [
+        { label: 'Veri klasörünü aç (bu bilgisayar)', click: () => shell.openPath(store.paths.dataDir) },
+        { label: 'Yedekler klasörünü aç (bu bilgisayar)', click: () => shell.openPath(store.paths.bakDir) },
+        { label: 'Ortak yedekler klasörünü aç', click: () => { const i = store.info(); if (i.sharedBackupDir) shell.openPath(i.sharedBackupDir); } },
+        { label: 'Kayıt defterini aç', click: () => { const i = store.info(); if (i.logFile) shell.openPath(i.logFile); } }] : []),
+      ...(acik ? [{ type: 'separator' }, { label: 'Oturumu kapat', click: () => oturumKapat() }] : []),
       { type: 'separator' }, { role: 'quit', label: 'Çıkış' } ] },
     { label: 'Düzen', submenu: [
       { role: 'undo', label: 'Geri al' }, { role: 'redo', label: 'Yinele' }, { type: 'separator' },
@@ -62,8 +121,9 @@ function buildMenu() {
       { type: 'separator' }, { role: 'togglefullscreen', label: 'Tam ekran' },
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools', label: 'Geliştirici araçları' }]) ] },
     { label: 'Yardım', submenu: [
-      { label: 'Hakkında', click: () => { const i = store.info(); dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'İlaç Sipariş Takip',
-        detail: 'Sürüm ' + app.getVersion() + '\nKullanıcı: ' + store.status().me + '\nVeri klasörü: ' + store.paths.dataDir + (i.sharedDir ? '\nOrtak klasör: ' + i.sharedDir : ''), buttons: ['Tamam'] }); } } ] }
+      { label: 'Hakkında', click: async () => { const o = auth && auth.oturum(), i = store ? store.info() : {};
+        dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'İlaç Sipariş Takip',
+          detail: 'Sürüm ' + app.getVersion() + (o ? '\nKullanıcı: ' + o.ad + ' (' + o.u + ') — ' + o.rolAd : '') + (adm ? '\nVeri klasörü: ' + store.paths.dataDir + (i.sharedDir ? '\nOrtak klasör: ' + i.sharedDir : '') : ''), buttons: ['Tamam'] }); } } ] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
 }
@@ -71,34 +131,90 @@ function buildMenu() {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
 
-app.whenReady().then(async () => {
-  store = createStore({
-    userDir: app.getPath('userData'), msgBox, flushRenderer,
-    notify: s => { if (alive()) win.webContents.send('status', s); },
-    pushData: (json, epoch) => { if (alive()) win.webContents.send('data', { json, epoch }); }
-  });
-  await store.start();
+// Hata, sayfaya {hata} olarak döner (IPC hata metinlerinin başına teknik ek gelmesin)
+const h = fn => async (_e, ...a) => { try { return await fn(...a); } catch (e) { return { hata: e.message || String(e), kod: e.code || null }; } };
+const yetki = (cond, msg) => { if (!cond) { const e = new Error(msg || 'Bu işlem için yönetici yetkisi gerekir.'); e.code = 'yetki'; throw e; } };
+const yonetici = () => yetki(store && auth.yonetici());
 
-  ipcMain.on('boot', e => { e.returnValue = store.boot(); });
-  ipcMain.handle('data:save', (_e, json, epoch) => store.save(json, epoch));
-  ipcMain.handle('info', () => ({ ...store.info(), version: app.getVersion() }));
+app.whenReady().then(async () => {
+  auth = createAuth({ userDir: userDir() });
+
+  // ---------- giriş ekranı ----------
+  ipcMain.handle('auth:durum', h(async () => ({ ...(await auth.durum()), mesaj: girisMesaji, surum: app.getVersion() })));
+  ipcMain.handle('auth:mesajOkundu', () => { girisMesaji = null; });
+  ipcMain.handle('auth:klasorSec', h(async () => {
+    yetki(!store, 'Oturum açıkken klasör buradan değiştirilemez.');
+    const r = await dialog.showOpenDialog(win, { title: 'Ortak klasörü seçin (şirket ağındaki paylaşım klasörü)', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return auth.durum();
+    return auth.klasorSec(r.filePaths[0]);
+  }));
+  ipcMain.handle('auth:yerel', h(() => { yetki(!store); return auth.yerelKullan(); }));
+  ipcMain.handle('auth:kurulum', h(o => { yetki(!store); return auth.kurulum(o); }));
+  ipcMain.handle('auth:giris', h((u, p, guven) => { yetki(!store); return auth.giris(u, p, { guven }); }));
+  ipcMain.handle('auth:kurtarma', h((kod, guven) => { yetki(!store); return auth.kurtarmaGiris(kod, { guven }); }));
+  ipcMain.handle('auth:sifreDegistir', h(async (eski, yeni) => { const r = await auth.sifreDegistir(eski, yeni); not('Kullanıcı yönetimi', 'Kendi şifresini değiştirdi'); return r; }));
+  ipcMain.handle('auth:basla', h(async () => { await oturumBaslat(); return true; }));
+  ipcMain.handle('auth:dogrula', h(p => auth.dogrula(p)));
+  ipcMain.handle('auth:cikis', h(() => oturumKapat()));
+  // ---------- kullanıcı yönetimi (yönetici) ----------
+  ipcMain.handle('kul:liste', h(() => { yonetici(); return auth.liste(); }));
+  const ROL = ({ yonetici: 'Yönetici', kullanici: 'Kullanıcı', izleyici: 'İzleyici' });
+  ipcMain.handle('kul:ekle', h(async o => { yonetici(); const l = await auth.ekle(o); not('Kullanıcı yönetimi', 'Kullanıcı eklendi: ' + o.ad + ' (' + String(o.u).toLocaleLowerCase('tr-TR') + ') — ' + ROL[o.rol]); return l; }));
+  ipcMain.handle('kul:sifirla', h(async (u, p) => { yonetici(); const l = await auth.sifreSifirla(u, p); not('Kullanıcı yönetimi', 'Şifre sıfırlandı: ' + u); return l; }));
+  ipcMain.handle('kul:rol', h(async (u, r) => { yonetici(); const l = await auth.rolDegistir(u, r); not('Kullanıcı yönetimi', 'Rol değiştirildi: ' + u + ' → ' + ROL[r]); return l; }));
+  ipcMain.handle('kul:sil', h(async u => { yonetici(); const l = await auth.sil(u); await store.reencrypt(); not('Kullanıcı yönetimi', 'Kullanıcı silindi: ' + u + ' (veri anahtarı yenilendi)'); return l; }));
+  ipcMain.handle('kul:kurtarmaYenile', h(async () => { yonetici(); const k = await auth.kurtarmaYenile(); not('Kullanıcı yönetimi', 'Kurtarma anahtarı yenilendi'); return k; }));
+  // Yedek dosyasını aç (şifreli / şifresiz JSON veya .db) → ham veri metni (yalnızca yönetici)
+  ipcMain.handle('yedek:ac', h((name, bytes) => { yonetici(); const json = store.openBackup(name, bytes); not('Yedek', 'Yedek dosyası açıldı: ' + name); return { json }; }));
+  // ---------- işlem kaydı ----------
+  // Sayfanın bildirdiği olaylar (çıktı, yedek indirme, geri yükleme, yükleme …); veri değişiklikleri zaten ana süreçte kaydedilir
+  const SAYFA_TUR = ['Çıktı', 'Yedek', 'Geri yükleme', 'Yükleme', 'Forecast', 'Veri silme'];
+  ipcMain.handle('islem:ekle', h((tur, ozet) => { if (!store || !SAYFA_TUR.includes(tur)) return false; not(tur, String(ozet || '').slice(0, 500)); return true; }));
+  ipcMain.handle('islem:liste', h(f => { yonetici(); return islem.liste(f || {}); }));
+  ipcMain.handle('islem:kontrol', h(() => { yonetici(); return islem.kontrol(); }));
+
+  // ---------- veri ve ortak alan ----------
+  ipcMain.on('boot', e => { e.returnValue = store ? { ...store.boot(), oturum: auth.oturum() } : { json: null, epoch: 0, status: null, oturum: null }; });
+  ipcMain.handle('data:save', (_e, json, epoch) => store ? store.save(json, epoch) : null);
+  ipcMain.handle('info', () => (store ? { ...(auth.yonetici() ? store.info() : { sharedDir: store.info().sharedDir }), version: app.getVersion() } : { version: app.getVersion() }));
   ipcMain.handle('shared:choose', async () => {
+    if (!store || !auth.yonetici()) return store ? store.status() : null;
     const r = await dialog.showOpenDialog(win, { title: 'Ortak klasörü seçin (şirket ağındaki paylaşım klasörü)', properties: ['openDirectory', 'createDirectory'] });
     if (r.canceled || !r.filePaths[0]) return store.status();
-    return store.setSharedDir(r.filePaths[0]);
+    const dir = r.filePaths[0];
+    let k; try { k = await auth.klasorHazirla(dir); } catch (e) { await msgBox({ type: 'error', message: 'Ortak klasör hazırlanamadı.', detail: e.message, buttons: ['Tamam'] }); return store.status(); }
+    if (k === 'farkli') {
+      const a = await msgBox({ type: 'question', buttons: ['Oturumu kapat ve o klasöre geç', 'Vazgeç'], defaultId: 1, cancelId: 1, noLink: true,
+        message: 'Bu klasörün kendi kullanıcı tanımları var.', detail: 'O klasördeki verilere, o klasörde tanımlı hesabınızla giriş yaparak ulaşabilirsiniz. Oturum kapatılacak.' });
+      if (a !== 0) return store.status();
+      await oturumKapat(); await auth.klasorSec(dir); return null;
+    }
+    try { if (await hasLegacy(dir)) await migrateLegacy(dir, auth.crypt, { plainName: SHARED_NAME_PLAIN, encName: SHARED_NAME_ENC, idn: auth.kimlik() }); } catch (e) {}
+    const st = await store.setSharedDir(dir);
+    if (store.info().sharedDir === dir) { islemKok = dir; not('Ortak alan', 'Ortak klasör değiştirildi: ' + dir); }
+    return st;
   });
   ipcMain.handle('shared:clear', async () => {
+    if (!store || !auth.yonetici()) return store ? store.status() : null;
     const r = await msgBox({ type: 'question', buttons: ['Bağlantıyı kaldır', 'Vazgeç'], defaultId: 1, cancelId: 1,
       message: 'Ortak klasör bağlantısı kaldırılsın mı?',
       detail: 'Bu bilgisayar bundan sonra ortak alanı görmez; son alınan veriyle tek başına çalışır. Ortak klasördeki veri silinmez.' });
-    return r === 0 ? store.clearShared() : store.status();
+    if (r !== 0) return store.status();
+    try { if ((await auth.klasorHazirla(path.join(userDir(), 'veri'))) === 'farkli') {
+      await msgBox({ type: 'error', message: 'Bu bilgisayarda başka bir kullanıcı tanımı var; bağlantı kaldırılamadı.', buttons: ['Tamam'] }); return store.status(); } }
+    catch (e) { await msgBox({ type: 'error', message: e.message, buttons: ['Tamam'] }); return store.status(); }
+    not('Ortak alan', 'Ortak klasör bağlantısı kaldırıldı');
+    const st = await store.clearShared();
+    islemKok = path.join(userDir(), 'veri');
+    return st;
   });
-  ipcMain.handle('shared:refresh', () => store.refresh());
-  ipcMain.handle('edit:request', () => store.requestEdit());
-  ipcMain.handle('edit:cancel', () => store.cancelRequest());
-  ipcMain.handle('edit:release', () => store.release('kendisi bıraktı'));
-  ipcMain.handle('notice:dismiss', () => store.dismissNotice());
+  ipcMain.handle('shared:refresh', () => store && store.refresh());
+  ipcMain.handle('edit:request', () => store && store.requestEdit());
+  ipcMain.handle('edit:cancel', () => store && store.cancelRequest());
+  ipcMain.handle('edit:release', () => store && store.release('kendisi bıraktı'));
+  ipcMain.handle('notice:dismiss', () => store && store.dismissNotice());
   ipcMain.handle('edit:takeover', async () => {
+    if (!store) return null;
     const l = store.status().lock || {};
     const dk = Math.max(1, Math.round((l.ageMs || 0) / 60000));
     const r = await msgBox({ type: 'warning', buttons: ['Düzenlemeyi devral', 'Vazgeç'], defaultId: 1, cancelId: 1, noLink: true,
@@ -109,10 +225,11 @@ app.whenReady().then(async () => {
   });
   // Windows'ta alert/confirm sonrası giriş alanlarının donmasını önler
   ipcMain.on('refocus', () => { if (alive()) { win.blur(); win.focus(); win.webContents.focus(); } });
-  ipcMain.handle('open:data', () => shell.openPath(store.paths.dataDir));
-  ipcMain.handle('open:backups', () => shell.openPath(store.paths.bakDir));
-  ipcMain.handle('open:sharedBackups', () => { const i = store.info(); return i.sharedBackupDir ? shell.openPath(i.sharedBackupDir) : ''; });
-  ipcMain.handle('open:log', () => { const i = store.info(); return i.logFile ? shell.openPath(i.logFile) : ''; });
+  const ac = p => (store && auth.yonetici() && p ? shell.openPath(p) : '');
+  ipcMain.handle('open:data', () => ac(store && store.paths.dataDir));
+  ipcMain.handle('open:backups', () => ac(store && store.paths.bakDir));
+  ipcMain.handle('open:sharedBackups', () => ac(store && store.info().sharedBackupDir));
+  ipcMain.handle('open:log', () => ac(store && store.info().logFile));
 
   buildMenu();
   createWindow();

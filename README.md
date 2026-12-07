@@ -1,15 +1,29 @@
 # İlaç Sipariş Takip – Masaüstü Uygulaması
 
-Mevcut `siparis_takip_duzenlendi.html` sayfasının masaüstü programı (Electron) hâlidir.
+Sipariş / bütçe / fiili takip masaüstü programı (Electron). Yalnızca masaüstü uygulaması olarak çalışır (tarayıcı sürümü kapatıldı).
 Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalışır.
+
+## Giriş, roller ve şifreleme
+- **Kullanıcı adı + şifre ile giriş.** Program açılınca giriş ekranı gelir. İlk açılışta (kullanıcı tanımı yoksa) **ilk yönetici** oluşturulur ve bir **kurtarma anahtarı** bir kez gösterilir — yazdırıp kasada saklayın; tüm yönetici şifreleri unutulursa verilere ulaşmanın tek yolu budur.
+- **Roller:** **Yönetici** her şeyi yapar (kullanıcı ekleme/silme, şifre sıfırlama, rol değiştirme, yedek alma/geri yükleme, Excel / forecast / bütçe yükleme, veri silme, ortak klasör ayarı). **Kullanıcı** veri girişi ve raporlar (Excel / PDF çıktısı dahil). **İzleyici** yalnızca görüntüler. Birden fazla yönetici olabilir; en az bir yönetici kalmak zorundadır.
+- **Kullanıcılar** ekranı (yalnızca yönetici): yeni kullanıcı (geçici şifre ile; kişi ilk girişte kendi şifresini belirler), şifre sıfırlama, rol değiştirme, silme, kurtarma anahtarını yenileme. Rolü değişen, şifresi sıfırlanan ya da silinen kişinin açık oturumu birkaç saniye içinde kapanır.
+- Şifre en az **8** karakter. **5 hatalı denemede** o bilgisayarda 5 dakika bekleme. **15 dakika** işlem yapılmazsa ekran kilitlenir (şifreyle açılır). Üst çubukta: 🔑 Şifre · 🔒 Kilitle · ⏏ Çıkış.
+- **Tüm veri şifreli:** ortak veri dosyası, bilgisayardaki önbellek ve **otomatik yedeklerin hepsi** (JSON ve `sql_gunluk_….db.sifreli`) AES-256-GCM ile şifrelenir. Klasöre erişen ama hesabı olmayan biri dosyaları açamaz. Yöneticinin *Yedek / Rapor* ekranından elle aldığı JSON / SQL (.db) yedekleri ise **şifresizdir** (DB Browser ile açılabilsin diye).
+- **Anahtar yapısı:** Veri, rastgele bir veri anahtarıyla şifrelenir; bu anahtar her kullanıcının kendi şifresiyle korunan anahtarına ayrı ayrı sarılır (X25519 + scrypt). Kullanıcı listesi ve roller yönetici imzasıyla (Ed25519) korunur; dosyayı elle değiştirip kendini yönetici yapma ya da kullanıcı dosyasını başka biriyle değiştirme girişimi fark edilir ve giriş reddedilir. **Kullanıcı silinince veri anahtarı yenilenir** ve veri yeni anahtarla yeniden şifrelenir.
+- **Geçiş (1.1.x → bu sürüm):** İlk yönetici oluşturulunca mevcut şifresiz veri ve yedekler şifrelenir, şifresiz kopyalar silinir. Diğer bilgisayarlarda ilk girişte o bilgisayardaki şifresiz kopyalar da şifrelenir. ⚠ **Tüm bilgisayarlar aynı anda güncellenmeli**; eski sürüm şifreli dosyayı göremez.
+- **İşlem kaydı** (menü → *İşlem Kaydı*, yalnızca yönetici görür): kim, ne zaman, hangi bilgisayardan, neyi değiştirdi. Veri değişiklikleri hücre düzeyinde ("Sipariş · Müşteri · Ürün · Ay: eski → yeni", seri / fatura / parti no, ürün tanımı, notlar, forecast durumları), oturum açma/kapama, düzenleme hakkı, kullanıcı yönetimi, yedek indirme / geri yükleme, Excel / PDF çıktısı, Excel yükleme, forecast canlıya aktarma, veri silme. Tarih / kullanıcı / işlem türü / metin ile süzülür, Excel'e aktarılır.
+  - Yer: ortak klasörde `islem_kaydi/YYYY-AA/<kullanıcı>@<bilgisayar>.log`. Satırlar **şifreli** ve **zincirlidir** (her satır bir öncekinin özetini taşır): satır silme / değiştirme **Bütünlük kontrolü** ile görülür. Her bilgisayar kendi satırlarının kopyasını da tutar; ortak dosya silinir ya da kısaltılırsa bir sonraki yazmada kopyadan geri yazılır ve kayda **Uyarı** düşülür.
+- **Tarayıcı sürümü kapatıldı:** Veriler şifreli olduğu için program yalnızca masaüstü uygulamasıyla çalışır.
+- **Sınırlar:** Sunucu olmadığından denetimler kullanıcının bilgisayarında yapılır; hem klasöre yazma izni hem geçerli bir hesabı olan teknik bilgili biri veriyi bozabilir (ama hesabı olmayan biri okuyamaz). Klasör iznini BT'nin yalnızca bu programı kullanan kişilere vermesi yine gereklidir. Tüm yönetici şifreleri **ve** kurtarma anahtarı aynı anda kaybolursa veri kurtarılamaz.
 
 ## Özellikler
 - **Otomatik kayıt:** Her değişiklik ~0,4 sn içinde diske yazılır. Program kapanırken bekleyen değişiklik de kaydedilir.
 - **Son kayıt zamanı:** Ekranın üst çubuğunda `💾 Son kayıt: gg.aa.yyyy ss:dd:ss` olarak görünür (ortak alan durumu da yanında).
 - **Kayıtlar program içinde tutulur:** Veri, bilgisayardaki uygulama klasöründe saklanır (tarayıcı belleğine bağlı değildir, tarayıcı temizlenince silinmez).
-  - Dosya: `siparis_verileri.json` — program içinde **Dosya → Veri klasörünü aç** ile açılır.
+  - Dosya: `siparis_verileri_sifreli.json` (şifreli) — program içinde **Dosya → Veri klasörünü aç** ile açılır (yönetici).
   - Windows'ta genelde: `%APPDATA%\İlaç Sipariş Takip\veri\`
 - **Otomatik yedek:** En sık 10 dakikada bir önceki sürüm `yedekler` klasörüne alınır (son 40 adet) + her güne ait bir günlük yedek (son 90 gün). **Dosya → Yedekler klasörünü aç.**
+- **SQL (SQLite) yedek:** Her gün bir `sql_gunluk_YYYYAAGG.db.sifreli` (şifreli) veritabanı yedeği de yazılır (yerelde son 60, ortak klasörde son 180 gün; en sık saatte bir yenilenir). Şifresiz `.db` *Yedek / Rapor → SQL yedek al (.db)* ile elle alınır (yönetici); *Yedekten geri yükle* şifreli ve şifresiz `.json` / `.db` dosyalarını kabul eder. Dosya standart SQLite'tır: "DB Browser for SQLite" ile açılıp SQL sorgusu yazılabilir, Excel / Power BI ile bağlanılabilir. Tablolar: `musteriler`, `urunler`, `siparisler`, `siparis_12ay`, `butce`, `revize_butce`, `fiili`, `seriler`, `faturalar`, `siparis_arsivi`, `bilgi`; tam veri `ham_veri` tablosundadır (geri yükleme buradan yapılır).
 - **Çevrimdışı çalışır:** Excel kütüphaneleri programın içindedir; internet gerekmez.
 - **Ortak alanda çok kullanıcılı çalışma (şirket ağı):** *Yedek / Rapor* sekmesi → **Ortak klasör seç…** ile ağdaki paylaşım klasörünü seçin (ör. `\\sunucu\paylasim\IlacSiparis`). Her kullanıcı kendi bilgisayarında aynı klasörü seçer.
   - **Asıl kayıt ortak klasördedir.** Bilgisayardaki dosya yalnızca son görülen verinin önbelleğidir.
@@ -28,11 +42,12 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
   Ortak klasör içeriği:
   | Dosya | Görevi |
   |---|---|
-  | `siparis_verileri_ortak.json` | Asıl veri (sürüm + sağlama) |
+  | `siparis_verileri_sifreli.json` | Asıl veri (şifreli; sürüm + sağlama) |
+  | `siparis_kullanicilar.json` | Kullanıcılar, roller, sarılı anahtarlar (yönetici imzalı) — elle değiştirmeyin |
   | `siparis_kilit.json` | Düzenleme kilidi (kim düzenliyor) — elle silmeyin |
   | `siparis_istek.json` | Bekleyen düzenleme isteği |
   | `kayit_defteri.txt` | Kayıt geçmişi |
-  | `yedekler/` | `surum_`, `gunluk_`, `cakisma_`, `ortak_onceki_`, `bozuk_` yedekleri |
+  | `yedekler/` | `surum_`, `gunluk_`, `cakisma_`, `ortak_onceki_`, `bozuk_` yedekleri (şifreli JSON), `sql_gunluk_` SQL yedekleri (`.db.sifreli`) ve `kullanicilar_` (kullanıcı dosyası yedekleri; kullanıcı dosyası silinirse en yenisi `siparis_kullanicilar.json` adıyla geri kopyalanır) |
 
   **1.0.x'ten geçiş:** Ortak klasör zaten seçiliyse ayar korunur, eski ortak dosya okunur ve ilk kayıtta yeni biçime geçer. Tüm kullanıcıların **aynı anda 1.1.0'a geçmesi** gerekir; eski sürüm kilide uymaz.
 - **Taşınabilir sürüm:** `IlacSiparisTakip-Tasinabilir-*.exe` kurulum gerektirmez; ortak bir klasöre/USB'ye konup oradan çalıştırılabilir.
@@ -60,8 +75,7 @@ npm run dist:win # Windows kurulum dosyasını dist/ klasörüne üretir
 ```
 
 ## Eski verileri taşımak
-Tarayıcıda kullandığınız sürümde **Yedek / Rapor → Yedek al (JSON)** ile dosyayı indirin.
-Masaüstü programında aynı yerde **Yedekten geri yükle** ile seçin. Bundan sonrası otomatik kaydedilir.
+Eski tarayıcı sürümünden alınmış bir **JSON yedeğini**, masaüstü programında yönetici olarak **Yedek / Rapor → Yedekten geri yükle** ile seçin. Bundan sonrası otomatik ve şifreli kaydedilir.
 
 ## İkonu değiştirmek
 `python scripts/make-icon.py` (Pillow gerekir: `pip install pillow`) `build/` içindeki `icon.png`, `icon.ico`, `icon.icns` dosyalarını yeniden üretir.
@@ -70,9 +84,13 @@ Kendi ikonunuzu kullanacaksanız bu üç dosyayı aynı adlarla değiştirin (PN
 ## Dosya yapısı
 | Dosya | Görevi |
 |---|---|
-| `app/index.html` | Arayüz (mevcut sayfanız + son kayıt göstergesi + düzenleme/salt okunur şeridi + kayıt/ortak alan paneli) |
-| `main.js`, `preload.js` | Pencere, menü, kapanışta kaydetme, güvenli köprü |
-| `store.js` | Kayıt, yedek, ortak klasör, düzenleme kilidi ve devir mantığı |
+| `app/giris.html` | Giriş, ilk kurulum, kurtarma anahtarı, ilk girişte şifre belirleme |
+| `app/index.html` | Arayüz (son kayıt göstergesi, düzenleme/salt okunur şeridi, kayıt/ortak alan paneli, Kullanıcılar ekranı, ekran kilidi) |
+| `app/sqlite-yedek.js` | Bağımlılıksız SQLite (.db) yedek yazıcı/okuyucu |
+| `main.js`, `preload.js` | Pencere, menü, giriş akışı, rol denetimi, kapanışta kaydetme, güvenli köprü |
+| `guvenlik.js` | Kullanıcılar, roller, şifreler, anahtar sarma/yenileme, imza (anahtarlar yalnızca ana süreçte) |
+| `islem.js` | İşlem kaydı: değişiklikleri okunur satırlara çevirme, şifreli zincirli kayıt, bütünlük kontrolü |
+| `store.js` | Şifreli kayıt, yedek, ortak klasör, düzenleme kilidi ve devir mantığı; eski şifresiz dosyaların şifrelenmesi |
 | `scripts/copy-vendor.js` | Excel kütüphanelerini uygulamaya gömer (çevrimdışı için) |
 | `build/` | Uygulama ikonları |
 | `.github/workflows/build.yml` | GitHub'da otomatik derleme |
