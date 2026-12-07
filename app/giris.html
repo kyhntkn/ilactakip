@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>İlaç Sipariş Takip — Giriş</title>
+<html lang="tr"><head><meta charset="utf-8"><title>Sipariş Takip Sistemi — Giriş</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script>
 <style>
@@ -25,17 +25,17 @@ a{color:var(--pri);cursor:pointer;text-decoration:underline}html[data-theme=dark
 .loc{font-size:12px;color:var(--mut);word-break:break-all;margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
 @media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:0}.code{background:#fff;border:2px solid #000}}
 </style></head>
-<body><header>İlaç Sipariş Takip</header><main><div id="marka"></div><div class="card" id="c">Yükleniyor…</div></main>
+<body><header>Sipariş Takip Sistemi</header><main><div id="marka"></div><div class="card" id="c">Yükleniyor…</div></main>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-if(!window.desktop){document.getElementById('c').innerHTML='<h2>Masaüstü uygulaması gerekli</h2><p>Bu program yalnızca İlaç Sipariş Takip masaüstü uygulamasıyla kullanılabilir.</p>';throw new Error('masaustu')}
+if(!window.desktop){document.getElementById('c').innerHTML='<h2>Masaüstü uygulaması gerekli</h2><p>Bu program yalnızca Sipariş Takip Sistemi masaüstü uygulamasıyla kullanılabilir.</p>';throw new Error('masaustu')}
 let D=null,eskiSifre=null,pinHata=false;
 const err=m=>{const e=$('#err');if(e)e.textContent=m||''};
 const busy=(b,t)=>{document.querySelectorAll('button').forEach(x=>x.disabled=b);const x=$('#go');if(x&&t)x.textContent=b?'Lütfen bekleyin…':t};
 const loc=k=>`<div class="loc">${D.sharedDir?'Ortak klasör: <b>'+esc(D.sharedDir)+'</b>':'Bu bilgisayarda tek kullanıcı (ortak klasör yok)'} · <a onclick="klasor()">değiştir</a>${k&&D.sharedDir?' · <a onclick="yerel()">ortak klasörü kullanma</a>':''}</div>`;
 async function marka(){try{const s=await desktop.sirketAl();const e=$('#marka');if(!s||s.hata||!s.ad){e.innerHTML='';return}
-  e.innerHTML=(s.logo?'<img src="'+esc(s.logo)+'" alt="">':'')+'<div class="ad">'+esc(s.ad)+'</div>';document.title=s.ad+' — İlaç Sipariş Takip'}catch(x){}}
+  e.innerHTML=(s.logo?'<img src="'+esc(s.logo)+'" alt="">':'')+'<div class="ad">'+esc(s.ad)+'</div>';document.title=s.ad+' — Sipariş Takip Sistemi'}catch(x){}}
 async function yukle(){marka();D=await desktop.girisDurum();if(D.hata){$('#c').innerHTML='<p class="err">'+esc(D.hata)+'</p>';return}
   if(D.durum==='acik'){await desktop.basla();return}
   ({giris:vGiris,kurulum:vKurulum,erisim_yok:vErisim,kullanici_dosyasi_yok:vKayip}[D.durum]||vGiris)()}

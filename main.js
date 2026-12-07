@@ -5,6 +5,8 @@ const { createStore, migrateLegacy, hasLegacy, SHARED_NAME_PLAIN, SHARED_NAME_EN
 const { createAuth } = require('./guvenlik');
 const { createIslem } = require('./islem');
 
+// Program adı "Sipariş Takip Sistemi" oldu; ayarlar, önbellek ve yedekler eski klasöründe kalır (mevcut kurulumlar etkilenmez)
+app.setPath('userData', require('path').join(app.getPath('appData'), 'İlaç Sipariş Takip'));
 app.setAppUserModelId('tr.ilac.siparistakip');
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
@@ -29,7 +31,7 @@ const page = name => path.join(__dirname, 'app', name);
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 900, minHeight: 600, show: false,
-    title: 'İlaç Sipariş Takip', icon: path.join(__dirname, 'build', 'icon.png'),
+    title: 'Sipariş Takip Sistemi', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(true);
@@ -123,7 +125,7 @@ function buildMenu() {
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools', label: 'Geliştirici araçları' }]) ] },
     { label: 'Yardım', submenu: [
       { label: 'Hakkında', click: async () => { const o = auth && auth.oturum(), i = store ? store.info() : {};
-        dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'İlaç Sipariş Takip',
+        dialog.showMessageBox(win, { type: 'info', title: 'Hakkında', message: 'Sipariş Takip Sistemi',
           detail: 'Sürüm ' + app.getVersion() + (o ? '\nKullanıcı: ' + o.ad + ' (' + o.u + ') — ' + o.rolAd : '') + (adm ? '\nVeri klasörü: ' + store.paths.dataDir + (i.sharedDir ? '\nOrtak klasör: ' + i.sharedDir : '') : ''), buttons: ['Tamam'] }); } } ] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
@@ -137,7 +139,28 @@ const h = fn => async (_e, ...a) => { try { return await fn(...a); } catch (e) {
 const yetki = (cond, msg) => { if (!cond) { const e = new Error(msg || 'Bu işlem için yönetici yetkisi gerekir.'); e.code = 'yetki'; throw e; } };
 const yonetici = () => yetki(store && auth.yonetici());
 
+// Microsoft Store (MSIX) sürümü: ilk açılışta, bu bilgisayarda kurulum dosyasıyla yüklenmiş eski sürümün ayarlarını al.
+// Alınanlar: ortak klasör yolu, sabitlenen yönetici imza anahtarı, çevrimdışı giriş için kullanıcı dosyası kopyası.
+// (Şifre ya da veri anahtarı yoktur.) Bulunamazsa ya da okunamazsa giriş ekranı her zamanki gibi ortak klasörü sorar.
+function storeGecis() {
+  try {
+    if (!process.windowsStore) return;
+    const ud = userDir(), hedef = path.join(ud, 'ayarlar.json');
+    if (require('fs').existsSync(hedef)) return;
+    const fs0 = require('fs'), adaylar = [path.join(process.env.APPDATA || '', 'İlaç Sipariş Takip'), path.join(process.env.APPDATA || '', 'ilac-siparis-takip')];
+    for (const eski of adaylar) {
+      let o; try { o = JSON.parse(fs0.readFileSync(path.join(eski, 'ayarlar.json'), 'utf8')); } catch (e) { continue; }
+      const yeni = {}; if (o.sharedDir) yeni.sharedDir = o.sharedDir; if (o.pins) yeni.pins = o.pins;
+      fs0.mkdirSync(ud, { recursive: true });
+      fs0.writeFileSync(hedef, JSON.stringify(yeni, null, 1));
+      for (const n of fs0.readdirSync(eski)) if (/^kullanicilar_kopya_.*\.json$/.test(n)) { try { fs0.copyFileSync(path.join(eski, n), path.join(ud, n)); } catch (e) {} }
+      return;
+    }
+  } catch (e) { /* geçiş yapılamadı: kullanıcı ortak klasörü kendisi seçer */ }
+}
+
 app.whenReady().then(async () => {
+  storeGecis();
   auth = createAuth({ userDir: userDir() });
 
   // ---------- giriş ekranı ----------
