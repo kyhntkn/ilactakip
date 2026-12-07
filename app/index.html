@@ -46,7 +46,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 button.on{background:var(--pri);color:#fff;border-color:var(--pri)}button.pr{background:var(--grn);color:#fff;border-color:var(--grn)}button.dn{color:var(--neg)}
 main{padding:16px 18px}.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:16px;overflow-x:auto}
 h3{margin:0 0 10px}table{border-collapse:collapse;width:100%;white-space:nowrap}
-th,td{border:1px solid var(--bd2);padding:4px 8px;text-align:right}th{background:var(--th);position:sticky;top:0}
+th,td{border:1px solid var(--bd2);padding:4px 8px;text-align:right}th{background:var(--th);position:relative}
 td.l,th.l{text-align:left}tr.t td{font-weight:700;background:var(--tot)}.pos{color:var(--pos)}.neg{color:var(--neg)}
 td input{width:70px;text-align:right;padding:2px 4px;border:1px solid var(--inbd)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .hint{color:var(--mut);font-size:13px}
@@ -103,6 +103,20 @@ header .hbtn2{background:transparent;color:#fff;border:1px solid rgba(255,255,25
 .mdl.kilit{background:var(--bg)}
 body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.kilitli header .hr{visibility:hidden}
 .kodkutu{font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;background:var(--th);border-radius:8px;padding:12px;text-align:center;word-break:break-all;margin:10px 0}
+/* geniş tablolar: sabit alt kaydırma çubuğu, sabit sol sütunlar, sabit başlık */
+#hScroll{position:fixed;bottom:0;height:18px;overflow-x:auto;overflow-y:hidden;z-index:60;display:none;background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -2px 6px var(--sh)}
+#hScroll>div{height:1px}
+#app td.sabit-sol,#app th.sabit-sol{position:sticky;z-index:2;background-color:var(--card)}
+#app th.sabit-sol{background-color:var(--th);z-index:4}#app tr.t td.sabit-sol{background-color:var(--tot)}
+#app .sabit-son{box-shadow:inset -2px 0 0 var(--bd)}
+/* tablolar: her hücre kendi kenarlığını çizer (sabit sütunların arkasından kayan içerik sızmasın); görünüm aynı */
+#app table{border-collapse:separate;border-spacing:0}
+#app th,#app td{border:0;border-right:1px solid var(--bd2);border-bottom:1px solid var(--bd2)}
+#app tr>:first-child{border-left:1px solid var(--bd2)}#app tr:first-child>*{border-top:1px solid var(--bd2)}
+/* ilk sabit sütunun solundaki kart boşluğunu kapat */
+#app .sabit-ilk::before{content:'';position:absolute;top:-1px;bottom:-1px;left:-17px;width:16px;background:var(--card)}
+#app td.sabit-sol.nv-row,#app td.sabit-sol.nv-col{background-color:var(--nv-row)}
+#app th.baslik-kayik{z-index:3}#app th.baslik-kayik.sabit-sol{z-index:5}
 #roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2630;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}
 @media print{body.ro *{display:none!important}}
 </style>
@@ -267,7 +281,47 @@ function navMark(el){navClear();const td=el&&el.closest&&el.closest('#app td');i
   [...t.rows].forEach(r=>{let x=0;for(const c of r.cells){const w=c.colSpan||1;if(x<=vc&&vc<x+w){if(w<=sp){if(c.tagName==='TH')c.classList.add('nv-hd');else if(c!==td&&!c.classList.contains('nv-rh'))c.classList.add('nv-col')}break}x+=w}})}
 document.addEventListener('focusin',e=>navMark(e.target));
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.closest||!a.closest('#app td'))navClear()},0));
-new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(navInit,0)}).observe(document.getElementById('app'),{childList:true,subtree:true});
+// ── Geniş tablolar: ekranın altına sabit yatay kaydırma çubuğu, sabit sol sütunlar, sabit başlık satırı ──
+// 1) Bir kartın yatay kaydırma çubuğu ekranın altında kalıyorsa, ekranın en altında onunla eşzamanlı bir çubuk gösterilir.
+// 2) Yana kayan tablolarda baştaki açıklama sütunları (Malzeme Kodu, Ürün, Müşteri…) yerinde kalır.
+// 3) Aşağı inerken tablonun başlık satırı ekranın üstünde kalır.
+const HS=document.createElement('div');HS.id='hScroll';HS.className='noprint';HS.innerHTML='<div></div>';document.body.appendChild(HS);
+let hsKart=null,hsSync=false;
+HS.addEventListener('scroll',()=>{if(hsSync){hsSync=false;return}if(hsKart){hsSync=true;hsKart.scrollLeft=HS.scrollLeft}});
+function kartlar(){return [...document.querySelectorAll('#app .card')].filter(c=>c.scrollWidth>c.clientWidth+2)}
+function hsGuncelle(){
+  const vh=window.innerHeight;let k=null;
+  if(!document.body.classList.contains('kilitli'))for(const c of kartlar()){const r=c.getBoundingClientRect();if(r.top<vh-60&&r.bottom>vh){k=c;break}}
+  if(k!==hsKart){if(hsKart)hsKart.removeEventListener('scroll',hsKartKay);hsKart=k;if(k)k.addEventListener('scroll',hsKartKay,{passive:true})}
+  if(!k){HS.style.display='none';return}
+  const r=k.getBoundingClientRect();HS.style.display='block';HS.style.left=(r.left+k.clientLeft)+'px';HS.style.width=k.clientWidth+'px';
+  HS.firstChild.style.width=k.scrollWidth+'px';if(HS.scrollLeft!==k.scrollLeft){hsSync=true;HS.scrollLeft=k.scrollLeft}}
+function hsKartKay(){if(hsSync){hsSync=false;return}if(hsKart&&HS.scrollLeft!==hsKart.scrollLeft){hsSync=true;HS.scrollLeft=hsKart.scrollLeft}}
+// Sabit sol sütunlar: başlık satırındaki baştaki "l" (metin) sütunları; genişlikleri ölçülür, her satırda aynı görsel sütunlar sabitlenir
+function solSabitle(){
+  document.querySelectorAll('#app .sabit-sol').forEach(x=>{x.classList.remove('sabit-sol','sabit-son','sabit-ilk');x.style.left=''});
+  for(const kart of kartlar()){
+    kart.querySelectorAll('table').forEach(t=>{
+      if(t.parentElement.closest('table'))return;
+      const hr=[...t.rows].find(r=>r.querySelector('th'));if(!hr)return;
+      let n=0;for(const c of hr.cells){if(c.tagName==='TH'&&c.classList.contains('l')&&(c.colSpan||1)===1)n++;else break}
+      if(!n)return;const c0=hr.cells[0],lefts=[...hr.cells].slice(0,n).map(c=>c.offsetLeft-c0.offsetLeft);
+      const tw=hr.cells[n-1].offsetLeft+hr.cells[n-1].offsetWidth-c0.offsetLeft;if(tw>kart.clientWidth*0.5)return;   // dar ekranda sabitleme yapma
+      for(const row of t.rows){let x=0;for(const c of row.cells){const sp=c.colSpan||1;if(x>=n)break;if(x+sp<=n){c.classList.add('sabit-sol');c.style.left=lefts[x]+'px';if(x===0)c.classList.add('sabit-ilk');if(x+sp===n)c.classList.add('sabit-son')}x+=sp}}})}}
+// Sabit başlık: tablo ekranın üstünden taşınca başlık satırı aşağı kaydırılır (kartın yatay kaydırması bozulmadan)
+function baslikSabitle(){
+  document.querySelectorAll('#app table').forEach(t=>{
+    if(t.parentElement.closest('table'))return;
+    const hr=[...t.rows].find(r=>r.querySelector('th'));if(!hr)return;
+    const r=t.getBoundingClientRect(),h=hr.getBoundingClientRect().height;
+    let y=0;if(r.top<0&&r.bottom>h*2.5)y=Math.min(-r.top,r.height-h*2);
+    const v=y>0?`translateY(${Math.round(y)}px)`:'';
+    if(hr.dataset.ty!==v){hr.dataset.ty=v;[...hr.cells].forEach(c=>{c.style.transform=v;c.classList.toggle('baslik-kayik',y>0)})}})}
+let tdRaf=0;function tabloDuzen(tam){cancelAnimationFrame(tdRaf);tdRaf=requestAnimationFrame(()=>{if(tam)solSabitle();baslikSabitle();hsGuncelle()})}
+window.addEventListener('scroll',()=>tabloDuzen(false),{passive:true});
+window.addEventListener('resize',()=>tabloDuzen(true));
+document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('card'))tabloDuzen(false)},{capture:true,passive:true});
+new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(()=>{navInit();tabloDuzen(true)},0)}).observe(document.getElementById('app'),{childList:true,subtree:true});
 let T='genel',cur=null;
 const fmt=n=>(n||0).toLocaleString('tr-TR',{maximumFractionDigits:0});
 const pct=(a,b)=>b?(a-b)/b*100:null;
