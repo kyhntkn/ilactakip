@@ -39,6 +39,7 @@ jobs:
           name: uygulama-${{ matrix.os }}
           path: |
             dist/*.exe
+            dist/*.appx
             dist/*.dmg
             dist/*.AppImage
           if-no-files-found: error
@@ -48,5 +49,6 @@ jobs:
         with:
           files: |
             dist/*.exe
+            dist/*.appx
             dist/*.dmg
             dist/*.AppImage

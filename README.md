@@ -75,6 +75,12 @@ npm test         # çok kullanıcılı kayıt/kilit senaryolarını dener (Elect
 npm run dist:win # Windows kurulum dosyasını dist/ klasörüne üretir
 ```
 
+## Microsoft Store sürümü
+- Derleme, kurulum dosyası ve taşınabilir exe'nin yanında Store paketini de üretir: `SiparisTakipSistemi-Store-<sürüm>.appx` (Store'daki adı **Sipariş Takip Sistemi**). Bu dosya Partner Center'a yüklenir; imzalama Microsoft tarafından yapılır.
+- Paket kimliği (`package.json` → `build.appx`): `KayhanTEKN.SipariTakipSistemi`, yayıncı `CN=A94C9337-5C18-44C3-9DCE-433C130AD6A2` (Kayhan TEKİN). Simgeler `build/appx/` altındadır (mevcut logodan üretildi).
+- Store sürümü ilk açılışta, bilgisayarda kurulum dosyasıyla yüklenmiş eski sürümün **ortak klasör ayarını** ve yönetici imza bilgisini otomatik alır; doğrudan giriş ekranı açılır. Bulamazsa giriş ekranında **Ortak klasörü seç…** ile aynı klasör seçilir — yeni yönetici oluşturulmaz, mevcut hesaplarla girilir.
+- Store paketi güncellemelerini Store yapar; kurulum dosyasıyla yüklenmiş eski sürüm, Store sürümü kurulduktan sonra kaldırılabilir.
+
 ## Eski verileri taşımak
 Eski tarayıcı sürümünden alınmış bir **JSON yedeğini**, masaüstü programında yönetici olarak **Yedek / Rapor → Yedekten geri yükle** ile seçin. Bundan sonrası otomatik ve şifreli kaydedilir.
 

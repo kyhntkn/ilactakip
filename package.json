@@ -1,7 +1,7 @@
 {
   "name": "ilac-siparis-takip",
   "productName": "İlaç Sipariş Takip",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "İlaç sipariş / bütçe / fiili karşılaştırma ve takip programı",
   "author": "İlaç Sipariş Takip",
   "license": "UNLICENSED",
@@ -54,6 +54,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
@@ -84,6 +90,19 @@
         "AppImage"
       ]
     },
-    "artifactName": "IlacSiparisTakip-Kurulum-${version}.${ext}"
+    "artifactName": "IlacSiparisTakip-Kurulum-${version}.${ext}",
+    "appx": {
+      "identityName": "KayhanTEKN.SipariTakipSistemi",
+      "publisher": "CN=A94C9337-5C18-44C3-9DCE-433C130AD6A2",
+      "publisherDisplayName": "Kayhan TEKİN",
+      "displayName": "Sipariş Takip Sistemi",
+      "applicationId": "SiparisTakipSistemi",
+      "backgroundColor": "#12355B",
+      "languages": [
+        "tr-TR"
+      ],
+      "showNameOnTiles": true,
+      "artifactName": "SiparisTakipSistemi-Store-${version}.${ext}"
+    }
   }
 }
