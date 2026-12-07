@@ -118,11 +118,16 @@ body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.k
 
 #app td.sabit-sol.nv-row,#app td.sabit-sol.nv-col{background-color:var(--nv-row)}
 #app th.baslik-kayik{z-index:3}#app th.baslik-kayik.sabit-sol{z-index:5}
+#sirketMarka{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}#sirketMarka:empty{display:none}
+#sirketMarka img{height:34px;max-width:140px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 4px}
+.skbas{display:flex;gap:16px;align-items:center;border-bottom:2px solid var(--pri);padding-bottom:8px;margin-bottom:10px;font-size:12px;color:var(--mut)}
+.skbas img{max-height:60px;max-width:200px;object-fit:contain}.skbas .skad{font-size:16px;font-weight:700;color:var(--tx)}
+@media print{.skbas{color:#333;border-color:#12355b}.skbas .skad{color:#000}.skbas img{max-height:48px}}
 #roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2630;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}
 @media print{body.ro *{display:none!important}}
 </style>
 <script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
-<header><span class="ttl">İlaç Sipariş Takip <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
+<header><span id="sirketMarka"></span><span class="ttl">İlaç Sipariş Takip <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
 <div id="modeBar" class="noprint"></div><nav id="tabs"></nav><main id="app"></main><div id="roToast"></div>
 <script>
 // Tarayıcı sürümü kapatıldı: veriler şifreli saklanır ve giriş gerekir; yalnızca masaüstü uygulaması çalışır.
@@ -151,7 +156,7 @@ const RO_TABS=['yukle','manuel','tanim','urun','sil'];
 // Roller: yönetici her şeyi yapar; kullanıcı veri girişi ve raporlar; izleyici yalnızca görüntüler (salt okunur).
 // Ayrıca ana süreç de denetler: izleyici kaydedemez, klasör/yedek/kullanıcı işlemleri yalnızca yöneticiye açıktır.
 const OT=window.desktop.oturum,ADMIN=OT.rol==='yonetici',IZLEYICI=OT.rol==='izleyici';
-const ADM_TABS=['yukle','forecast','sil','kullanicilar','islemler'];
+const ADM_TABS=['yukle','forecast','sil','kullanicilar','islemler','sirket'];
 const ADM_FN=['upload','upload12','wipe','delArc','restore','backup','backupDb','fcStart','fcSetEl','fcManual','fcNoChange','fcNoChangeRest','fcApprove','fcUnapprove','fcClear','fcCancel','fcPublish','fcUpload','fcEsik'];
 const ADM_RE=new RegExp('\\b('+ADM_FN.join('|')+')\\(');
 function admMsg(){roMsg('Bu işlem yalnızca yöneticiler içindir.')}
@@ -671,7 +676,7 @@ async function exportDegisim(){
   rows.forEach((x,ri)=>{const row=ws.getRow(5+ri);[x.cust,x.ay,x.code,x.name,x.o,x.n,x.d,x.p===null?'-':x.p/100,x.t].forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=bd;
     if(i>=4&&i<=6)c.numFmt='#,##0.##';if(i===7)c.numFmt='0.0%';c.alignment={vertical:'middle',wrapText:true,horizontal:i>=4&&i<=7?'right':'left'}})});
   [30,14,16,40,12,12,12,10,16].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const buf=await wb.xlsx.writeBuffer();
+  exlMarka(wb);const buf=await wb.xlsx.writeBuffer();
   dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'siparis_degisiklikleri_'+new Date().toISOString().slice(0,10)+'.xlsx')}
 
 function serInfo(c,k,i){
@@ -836,7 +841,7 @@ async function exportAy(){
     rw.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=bd;c.font={bold:!!tot};c.fill=fill(tot?'FFDCE6F1':ri%2?'FFF4F7FA':'FFFFFFFF');
       if(i>=3&&i<=7){c.alignment={horizontal:'right',vertical:'middle'};c.numFmt=i===7?'#,##0.00':'#,##0.##'}else c.alignment={vertical:'middle',wrapText:true}})});
   [15,38,30,16,16,11,16,16,18,16,50].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const buf=await wb.xlsx.writeBuffer();
+  exlMarka(wb);const buf=await wb.xlsx.writeBuffer();
   dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'aylik_rapor_'+mkLabel(RMK).replace(/\s/g,'_')+'.xlsx')}
 function vUrun(){
   let r=`<div class="card"><h3>Ürün / Parti tanımı</h3>
@@ -893,7 +898,7 @@ function closeMenu(){MENU=false;const pn=document.getElementById('menuPanel');if
 document.addEventListener('click',e=>{if(MENU&&!(e.target.closest&&e.target.closest('#tabs')))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MENU)closeMenu()});
 function tabs(){
-  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!(RO&&RO_TABS.includes(x[0]))&&(ADMIN||!ADM_TABS.includes(x[0])));
+  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['sirket','Şirket Bilgileri'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!(RO&&RO_TABS.includes(x[0]))&&(ADMIN||!ADM_TABS.includes(x[0])));
   const curLabel=((t.find(x=>x[0]===T)||['',''])[1])+(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)?' — '+esc(cname(cur)):'');
   $('#tabs').innerHTML=`<button class="hamb" onclick="toggleMenu(event)" aria-label="Menü">☰ Menü</button><span class="curtab">${curLabel}</span><div id="menuPanel" class="${MENU?'open':''}">${t.map(([k,l])=>k==='musteri'?menuCustGroup(l):`<button class="${T===k?'on':''}" onclick="T='${k}';MENU=false;render()">${l}</button>`).join('')}</div>`;}
 
@@ -1417,7 +1422,7 @@ function printRep(kind){islemNot('Çıktı','PDF / yazdırma: '+(kind==='genel'?
   const yr=compareYear||(S.start?S.start.y:new Date().getFullYear());
   const per=id=>{cur=id;return vMusteri(true)+cmp(annualCompare(entries(id),yr),yr)+vDetay(id)};
   let h=kind==='genel'?vGenel():kind==='hepsi'?vGenel()+S.customers.map(c=>pb+per(c.id)).join(''):per(kind);
-  $('#app').innerHTML=`<h2>Sipariş Raporu — ${new Date().toLocaleDateString('tr-TR')}</h2>`+h;
+  $('#app').innerHTML=sirketBaslikHTML()+`<h2>Sipariş Raporu — ${new Date().toLocaleDateString('tr-TR')}</h2>`+h;
   window.onafterprint=()=>{[T,cur]=sv;render();window.onafterprint=null};
   setTimeout(()=>print(),100);}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
@@ -1503,7 +1508,7 @@ async function exportX(){islemNot('Çıktı','Excel raporu alındı');
     tq+=x.q;tt+=x.t}));
   const tr=dws.getRow(rr);['TOPLAM','','','','',tq,tt,'','',''].forEach((v,i)=>{const cell=tr.getCell(i+1);cell.value=v;cell.font={bold:true};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDCE6F1'}};cell.border=bd;if(i===5)cell.numFmt='#,##0.##';if(i===6)cell.numFmt='#,##0.00'});
   [30,14,40,16,8,14,16,16,16,50].forEach((w,i)=>dws.getColumn(i+1).width=w);}
-  const buf=await wb.xlsx.writeBuffer();
+  exlMarka(wb);const buf=await wb.xlsx.writeBuffer();
   dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'siparis_rapor_'+new Date().toISOString().slice(0,10)+'.xlsx');}
 
 // ── Oturum: kullanıcı çipi, şifre değiştirme, ekran kilidi (15 dk işlem yoksa), oturumu kapatma ──
@@ -1597,7 +1602,50 @@ async function ikExcel(){if(!window.ExcelJS)return alert('Excel kütüphanesi y�
   ws.getRow(1).font={bold:true};
   IK.kayitlar.forEach(x=>ws.addRow([new Date(x.ts).toLocaleString('tr-TR'),x.u,x.ad,x.rol||'',x.host,x.tur,x.ozet,(x.ayrinti||[]).join('\n')]));
   ws.getColumn(8).alignment={wrapText:true,vertical:'top'};
-  const buf=await wb.xlsx.writeBuffer();dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'islem_kaydi_'+new Date().toISOString().slice(0,10)+'.xlsx');islemNot('Çıktı','İşlem kaydı Excel\'e aktarıldı')}
+  exlMarka(wb);const buf=await wb.xlsx.writeBuffer();dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'islem_kaydi_'+new Date().toISOString().slice(0,10)+'.xlsx');islemNot('Çıktı','İşlem kaydı Excel\'e aktarıldı')}
+// ── Şirket bilgileri: ad, logo, adres, telefon, e-posta, vergi dairesi / no (yönetici girer; ekran, PDF ve Excel çıktılarında görünür) ──
+let SIRKET=null,SKLOGO=undefined,SKH='',SKD=null;
+// Form taslağı: logo seçince ekran yenilenirken yazılan alanlar kaybolmasın
+function skTaslak(){const v=id=>{const e=document.getElementById(id);return e?e.value:''};if(!document.getElementById('skAd'))return;SKD={...(SIRKET||{}),ad:v('skAd'),adres:v('skAdres'),tel:v('skTel'),eposta:v('skEposta'),vd:v('skVd'),vno:v('skVno')}}
+async function sirketYukle(){try{const r=await desktop.sirketAl();SIRKET=r&&!r.hata?r:null}catch(e){SIRKET=null}sirketUygula()}
+function sirketUygula(){const e=document.getElementById('sirketMarka'),s=SIRKET;
+  if(e)e.innerHTML=s&&s.ad?`${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<span>${esc(s.ad)}</span>`:'';
+  document.title='İlaç Sipariş Takip'+(s&&s.ad?' — '+s.ad:'');if(T==='sirket')render()}
+const skIletisim=s=>[s.tel&&'Tel: '+s.tel,s.eposta&&'E-posta: '+s.eposta].filter(Boolean).join(' · ');
+const skVergi=s=>s.vd||s.vno?(s.vd?'Vergi Dairesi: '+s.vd:'')+(s.vd&&s.vno?' · ':'')+(s.vno?(s.vno.length===11?'TCKN: ':'VKN: ')+s.vno:''):'';
+function sirketBaslikHTML(){const s=SIRKET;if(!s||!s.ad)return '';
+  return `<div class="skbas">${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<div><div class="skad">${esc(s.ad)}</div>${s.adres?`<div>${esc(s.adres).replace(/\n/g,'<br>')}</div>`:''}${skIletisim(s)?`<div>${esc(skIletisim(s))}</div>`:''}${skVergi(s)?`<div>${esc(skVergi(s))}</div>`:''}</div></div>`}
+// Excel: her sayfanın üst (boş) başlık satırlarına şirket adı / adres / iletişim, sağına logo; altbilgiye şirket adı ve sayfa no
+function exlMarka(wb){try{const s=SIRKET;if(!s||!s.ad)return;wb.creator=s.ad;wb.company=s.ad;
+  const img=s.logo?wb.addImage({base64:s.logo.split(',')[1],extension:s.logo.startsWith('data:image/png')?'png':'jpeg'}):null;
+  const sat=[s.ad,(s.adres||'').replace(/\s*\n\s*/g,', '),[skIletisim(s),skVergi(s)].filter(Boolean).join('   ')];
+  wb.worksheets.forEach(ws=>{const cc=Math.max(ws.columnCount||1,6),tc=img?cc-1:cc;
+    sat.forEach((t,i)=>{if(!t)return;const c=ws.getCell(i+1,tc);if(c.value!==null&&c.value!==undefined&&c.value!=='')return;
+      c.value=t;c.alignment={horizontal:'right',vertical:'middle'};c.font=i===0?{bold:true,size:12,color:{argb:'FF12355B'}}:{size:9,color:{argb:'FF5B6B7A'}}});
+    if(img){const h=54,w=Math.min(220,Math.round(h*(s.logoW||1)/(s.logoH||1)));ws.addImage(img,{tl:{col:cc-1,row:0.15},ext:{width:w,height:h}})}
+    ws.headerFooter=ws.headerFooter||{};ws.headerFooter.oddFooter='&L'+s.ad.replace(/&/g,'&&')+'&RSayfa &P / &N'})}catch(e){console.warn('Excel şirket başlığı eklenemedi',e)}}
+function vSirket(){const s=SKD||SIRKET||{};if(SKLOGO===undefined)SKLOGO=s.logo?{logo:s.logo,w:s.logoW,h:s.logoH}:null;
+  const f=(id,l,v,ph,w)=>`<label style="display:block;margin:8px 0"><b>${l}</b><br><input type="text" id="${id}" value="${esc(v||'')}" placeholder="${ph||''}" style="width:${w||420}px;max-width:100%;text-align:left"></label>`;
+  return `<div class="card romuaf"><h3>Şirket bilgileri <span class="fcsub">(yalnızca yöneticiler değiştirebilir)</span></h3>
+  <p class="hint">Bu bilgiler giriş ekranında, üst çubukta, pencere başlığında, PDF / yazdırma ve Excel çıktılarının başında görünür. Ortak klasörde yönetici imzasıyla saklanır; bir kez girilince tüm bilgisayarlarda görünür.</p>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start"><div>
+  ${f('skAd','Şirket adı / unvanı *',s.ad,'ör. ABC İlaç Sanayi ve Ticaret A.Ş.',460)}
+  <label style="display:block;margin:8px 0"><b>Adres</b><br><textarea id="skAdres" rows="3" style="width:460px;max-width:100%;font:inherit;padding:6px 10px;border:1px solid var(--inbd);border-radius:6px">${esc(s.adres||'')}</textarea></label>
+  ${f('skTel','Telefon',s.tel,'ör. 0212 000 00 00',240)}${f('skEposta','E-posta',s.eposta,'ör. info@abcilac.com.tr',320)}
+  <div class="row">${f('skVd','Vergi dairesi',s.vd,'ör. Büyük Mükellefler',240)}${f('skVno','Vergi no',s.vno,'10 hane (şahıs şirketinde TCKN 11 hane)',200)}</div></div>
+  <div><b>Logo</b><div style="margin:8px 0;width:260px;height:120px;border:1px dashed var(--inbd);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff">${SKLOGO?`<img src="${esc(SKLOGO.logo)}" style="max-width:240px;max-height:100px">`:'<span style="color:#8a97a6">Logo yok</span>'}</div>
+  <label class="hint" style="display:block">PNG ya da JPG, en fazla 200 KB. Yatay ve arka planı beyaz/şeffaf logo en iyi sonucu verir.<br><input type="file" accept="image/png,image/jpeg" onchange="skLogoSec(this.files[0])"></label>
+  ${SKLOGO?'<button class="dn" onclick="skTaslak();SKLOGO=null;render()">Logoyu kaldır</button>':''}</div></div>
+  <div class="neg" id="skH" style="min-height:1.2em;margin-top:6px">${esc(SKH)}</div>
+  <div class="row"><button class="pr" onclick="skKaydet()">Kaydet</button>${s.guncelleme?`<span class="hint">Son değişiklik: ${fdt(s.guncelleme)}</span>`:''}</div></div>
+  ${SIRKET&&SIRKET.ad?`<div class="card"><h3>Önizleme (PDF / yazdırma başlığı)</h3>${sirketBaslikHTML()}</div>`:''}`}
+function skLogoSec(f){SKH='';skTaslak();if(!f)return;if(!/^image\/(png|jpeg)$/.test(f.type)){SKH='Logo PNG ya da JPG olmalı.';return render()}
+  if(f.size>200*1024){SKH='Logo en fazla 200 KB olabilir (seçilen: '+Math.round(f.size/1024)+' KB).';return render()}
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{SKLOGO={logo:r.result,w:im.naturalWidth,h:im.naturalHeight};render()};im.onerror=()=>{SKH='Logo dosyası okunamadı.';render()};im.src=r.result};r.readAsDataURL(f)}
+async function skKaydet(){const v=id=>($('#'+id)||{}).value||'';
+  const o={ad:v('skAd'),adres:v('skAdres'),tel:v('skTel'),eposta:v('skEposta'),vd:v('skVd'),vno:v('skVno').replace(/\s/g,''),logo:SKLOGO?SKLOGO.logo:null,logoW:SKLOGO?SKLOGO.w:0,logoH:SKLOGO?SKLOGO.h:0};
+  const r=await desktop.sirketKaydet(o);if(r&&r.hata){SKH=r.hata;const e=document.getElementById('skH');if(e)e.textContent=r.hata;return}
+  SKH='';SKD=null;SIRKET=r;SKLOGO=undefined;sirketUygula();roMsg('Şirket bilgileri kaydedildi.')}
 function admDecorate(){if(ADMIN)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(ADM_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else{el.disabled=true;const l=el.closest('label');if(l)l.style.display='none'}}})}
@@ -1606,7 +1654,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{if(el.closest('.romuaf'))return;const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{if(el.closest('.romuaf'))return;el.disabled=true;el.readOnly=true})}
-function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler})[T]();sarmala();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler,sirket:vSirket})[T]();sarmala();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();
@@ -1620,7 +1668,7 @@ if(DESK){document.body.classList.toggle('ro',RO);
   RO_FN.forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){if(RO){roMsg();return}return f.apply(this,arguments)}});
   // Yönetici işlevleri: diğer rollerde çalışmaz
   if(!ADMIN)ADM_FN.forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){admMsg()}});
-  kulChip();idleReset();
+  kulChip();idleReset();sirketYukle();if(desktop.onSirket)desktop.onSirket(sirketYukle);
   const _print=window.print.bind(window);window.print=function(){if(RO){roMsg();return}_print()};
   document.addEventListener('keydown',e=>{if(!RO||!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(['p','s','c','x','a'].includes(k)){e.preventDefault();e.stopPropagation();if(k==='p'||k==='s')roMsg()}},true);
   document.addEventListener('copy',e=>{if(RO){e.preventDefault()}},true);

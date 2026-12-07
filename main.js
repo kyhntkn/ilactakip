@@ -98,6 +98,7 @@ async function oturumKontrol() {
     if (r.iptal) { await oturumKapat(r.iptal); return; }
     if (r.anahtar && store) { await store.reencrypt(); not('Güvenlik', 'Veri anahtarı yenilendi; veri yeni anahtarla yeniden şifrelendi'); }
     if (r.uyari) not('Uyarı', r.uyari);
+    if (r.sirket && alive()) win.webContents.send('sirket');
   } catch (e) { /* bir sonraki turda tekrar */ } finally { kontrolde = false; }
 }
 
@@ -166,6 +167,9 @@ app.whenReady().then(async () => {
   ipcMain.handle('kul:kurtarmaYenile', h(async () => { yonetici(); const k = await auth.kurtarmaYenile(); not('Kullanıcı yönetimi', 'Kurtarma anahtarı yenilendi'); return k; }));
   // Yedek dosyasını aç (şifreli / şifresiz JSON veya .db) → ham veri metni (yalnızca yönetici)
   ipcMain.handle('yedek:ac', h((name, bytes) => { yonetici(); const json = store.openBackup(name, bytes); not('Yedek', 'Yedek dosyası açıldı: ' + name); return { json }; }));
+  // ---------- şirket bilgileri ----------
+  ipcMain.handle('sirket:al', h(() => auth.sirketAl()));
+  ipcMain.handle('sirket:kaydet', h(async o => { yonetici(); const r = await auth.sirketKaydet(o); not('Ayarlar', 'Şirket bilgileri güncellendi: ' + r.ad + (r.logo ? ' (logolu)' : '')); return r; }));
   // ---------- işlem kaydı ----------
   // Sayfanın bildirdiği olaylar (çıktı, yedek indirme, geri yükleme, yükleme …); veri değişiklikleri zaten ana süreçte kaydedilir
   const SAYFA_TUR = ['Çıktı', 'Yedek', 'Geri yükleme', 'Yükleme', 'Forecast', 'Veri silme'];
