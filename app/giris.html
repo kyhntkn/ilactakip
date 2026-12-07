@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>İlaç Sipariş Takip — Giriş</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--card:#fff;--tx:#1c2630;--mut:#5b6b7a;--bd:#d8dee4;--in:#fff;--inbd:#b9c4cf;--pri:#12355b;--hdr:#12355b;--grn:#1f7a4d;--neg:#b3261e;--warn:#fff4d6;--warntx:#4a3800;--code:#eef3f8}
+html[data-theme=dark]{color-scheme:dark;--bg:#0f1720;--card:#17212c;--tx:#e3e9ef;--mut:#9aa9b8;--bd:#2a3744;--in:#101922;--inbd:#3a4a5a;--pri:#2f6db3;--hdr:#0b2440;--grn:#23885a;--neg:#ff7b72;--warn:#3a2f12;--warntx:#f3dfa6;--code:#1f2d3b}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,Segoe UI,Arial;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--hdr);color:#fff;padding:12px 18px;font-size:18px;font-weight:600}
+main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:24px;width:min(460px,100%);box-shadow:0 6px 24px rgba(0,0,0,.08)}
+h2{margin:0 0 6px;font-size:20px}p{margin:6px 0 12px}.hint{color:var(--mut);font-size:13px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--inbd);border-radius:6px;background:var(--in);color:var(--tx)}
+input:focus{outline:2px solid var(--pri);outline-offset:0}
+button{font:inherit;padding:9px 16px;border:1px solid var(--inbd);border-radius:6px;background:var(--in);color:var(--tx);cursor:pointer}
+button.pr{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}button.ok{background:var(--grn);border-color:var(--grn);color:#fff;font-weight:600}
+button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}.full{width:100%}
+.err{color:var(--neg);font-weight:600;margin-top:10px;min-height:1em}.msg{background:var(--warn);color:var(--warntx);border-radius:6px;padding:10px 12px;margin-bottom:12px}
+a{color:var(--pri);cursor:pointer;text-decoration:underline}html[data-theme=dark] a{color:#8fbef0}
+.code{font:600 22px ui-monospace,Consolas,monospace;letter-spacing:1px;background:var(--code);border-radius:8px;padding:14px;text-align:center;word-break:break-all;margin:12px 0}
+.loc{font-size:12px;color:var(--mut);word-break:break-all;margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:0}.code{background:#fff;border:2px solid #000}}
+</style></head>
+<body><header>İlaç Sipariş Takip</header><main><div class="card" id="c">Yükleniyor…</div></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+if(!window.desktop){document.getElementById('c').innerHTML='<h2>Masaüstü uygulaması gerekli</h2><p>Bu program yalnızca İlaç Sipariş Takip masaüstü uygulamasıyla kullanılabilir.</p>';throw new Error('masaustu')}
+let D=null,eskiSifre=null,pinHata=false;
+const err=m=>{const e=$('#err');if(e)e.textContent=m||''};
+const busy=(b,t)=>{document.querySelectorAll('button').forEach(x=>x.disabled=b);const x=$('#go');if(x&&t)x.textContent=b?'Lütfen bekleyin…':t};
+const loc=k=>`<div class="loc">${D.sharedDir?'Ortak klasör: <b>'+esc(D.sharedDir)+'</b>':'Bu bilgisayarda tek kullanıcı (ortak klasör yok)'} · <a onclick="klasor()">değiştir</a>${k&&D.sharedDir?' · <a onclick="yerel()">ortak klasörü kullanma</a>':''}</div>`;
+async function yukle(){D=await desktop.girisDurum();if(D.hata){$('#c').innerHTML='<p class="err">'+esc(D.hata)+'</p>';return}
+  if(D.durum==='acik'){await desktop.basla();return}
+  ({giris:vGiris,kurulum:vKurulum,erisim_yok:vErisim,kullanici_dosyasi_yok:vKayip}[D.durum]||vGiris)()}
+async function klasor(){const r=await desktop.klasorSec();if(r&&r.hata)return err(r.hata);pinHata=false;yukle()}
+async function yerel(){if(!confirm('Ortak klasör yerine bu bilgisayardaki veriler kullanılsın mı?'))return;await desktop.yerelKullan();pinHata=false;yukle()}
+const mesaj=()=>{if(!D.mesaj)return '';const m=D.mesaj;desktop.mesajOkundu();return `<div class="msg">${esc(m)}</div>`};
+const enter=f=>e=>{if(e.key==='Enter'){e.preventDefault();f()}};
+
+function vGiris(){
+  $('#c').innerHTML=`${mesaj()}<h2>Giriş</h2><p class="hint">Kullanıcı adınız ve şifrenizle giriş yapın.${D.yer==='kopya'?'<br>⚠ Ortak klasöre şu an ulaşılamıyor; bu bilgisayardaki son kullanıcı bilgileriyle giriş yapılacak.':''}</p>
+  <label for="u">Kullanıcı adı</label><input id="u" autocomplete="username" autofocus>
+  <label for="p">Şifre</label><input id="p" type="password" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <div class="row"><button class="pr full" id="go" onclick="girisYap()">Giriş yap</button></div>
+  ${pinHata?`<div class="msg" style="margin-top:12px">Kullanıcı dosyası bu bilgisayarın tanıdığından farklı. Yöneticiniz sistemi yeniden kurduysa güvenebilirsiniz; emin değilseniz <b>güvenmeyin</b> ve yöneticinizle görüşün.<div class="row"><button onclick="girisYap(true)">Yeni kullanıcı dosyasına güven ve giriş yap</button></div></div>`:''}
+  <p class="hint" style="margin-top:14px"><a onclick="vKurtarma()">Kurtarma anahtarıyla giriş</a> (tüm yönetici şifreleri unutulduysa)</p>${loc()}`;
+  $('#p').addEventListener('keydown',enter(()=>girisYap()));$('#u').addEventListener('keydown',enter(()=>$('#p').focus()));$('#u').focus()}
+async function girisYap(guven){const u=$('#u').value.trim(),p=$('#p').value;if(!u||!p)return err('Kullanıcı adı ve şifre girin.');
+  busy(true,'Giriş yap');const r=await desktop.giris(u,p,guven);busy(false,'Giriş yap');
+  if(r&&r.hata){pinHata=r.kod==='pin';if(pinHata){const uu=u;vGiris();$('#u').value=uu}err(r.hata);$('#p').value='';$('#p').focus();return}
+  if(r.mustChange){eskiSifre=p;return vSifre(r)}
+  await desktop.basla()}
+function vKurtarma(){
+  $('#c').innerHTML=`<h2>Kurtarma anahtarıyla giriş</h2><p class="hint">Kurulumda verilen 24 karakterlik kurtarma anahtarını girin. Yönetici olarak girersiniz; <b>Kullanıcılar</b> ekranından yöneticilerin şifresini sıfırlayın.</p>
+  <label for="k">Kurtarma anahtarı</label><input id="k" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="font-family:ui-monospace,Consolas,monospace">
+  <div class="err" id="err"></div><div class="row"><button class="pr" id="go" onclick="kurtar()">Giriş yap</button><button onclick="vGiris()">Geri</button></div>`;
+  $('#k').addEventListener('keydown',enter(kurtar));$('#k').focus()}
+async function kurtar(){const k=$('#k').value;if(!k.trim())return err('Kurtarma anahtarını girin.');busy(true,'Giriş yap');const r=await desktop.kurtarmaGiris(k,pinHata);busy(false,'Giriş yap');
+  if(r&&r.hata)return err(r.hata);await desktop.basla()}
+function vSifre(o){
+  $('#c').innerHTML=`<h2>Yeni şifre belirleyin</h2><p class="hint">Merhaba ${esc(o.ad)}. Size verilen geçici şifreyi değiştirmeniz gerekiyor. Yeni şifre en az ${(o.ayarlar&&o.ayarlar.minUzunluk)||8} karakter olmalı.</p>
+  <label for="p1">Yeni şifre</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Yeni şifre (tekrar)</label><input id="p2" type="password" autocomplete="new-password">
+  <div class="err" id="err"></div><div class="row"><button class="pr full" id="go" onclick="sifreKaydet()">Şifreyi kaydet ve devam et</button></div>`;
+  $('#p2').addEventListener('keydown',enter(sifreKaydet));$('#p1').focus()}
+async function sifreKaydet(){const a=$('#p1').value,b=$('#p2').value;if(a!==b)return err('Şifreler aynı değil.');
+  busy(true,'Şifreyi kaydet ve devam et');const r=await desktop.sifreDegistir(eskiSifre,a);busy(false,'Şifreyi kaydet ve devam et');
+  if(r&&r.hata)return err(r.hata);eskiSifre=null;await desktop.basla()}
+function vKurulum(){
+  $('#c').innerHTML=`${mesaj()}<h2>İlk kurulum</h2>
+  <p class="hint">${D.sharedDir?'Seçilen ortak klasörde henüz kullanıcı tanımı yok.':'Henüz kullanıcı tanımı yok.'} İlk <b>yönetici</b> hesabını oluşturun. Diğer kullanıcıları sonra <b>Kullanıcılar</b> ekranından eklersiniz.</p>
+  ${D.eskiVeri?'<div class="msg">Mevcut veriler bulundu. İlk yönetici oluşturulunca tüm veriler ve yedekler <b>şifrelenecek</b>; şifresiz kopyalar silinecek. Diğer bilgisayarlar da güncellenmeden ortak klasörü kullanmamalı.</div>':''}
+  ${D.sharedDir?'':'<div class="msg"><b>Şirket ağında kullanılacaksa</b> önce ortak klasörü seçin. Yöneticiniz sistemi kurduysa, o klasörü seçtiğinizde giriş ekranı açılır.<div class="row"><button class="pr" onclick="klasor()">Ortak klasörü seç…</button></div></div>'}
+  <label for="ad">Ad soyad</label><input id="ad" autocomplete="name">
+  <label for="u">Kullanıcı adı</label><input id="u" autocomplete="username" placeholder="ör. ali.yilmaz">
+  <label for="p1">Şifre (en az 8 karakter)</label><input id="p1" type="password" autocomplete="new-password">
+  <label for="p2">Şifre (tekrar)</label><input id="p2" type="password" autocomplete="new-password">
+  <div class="err" id="err"></div><div class="row"><button class="pr full" id="go" onclick="kur()">Yöneticiyi oluştur</button></div>${loc(true)}`;
+  $('#ad').focus()}
+async function kur(){const ad=$('#ad').value.trim(),u=$('#u').value.trim(),a=$('#p1').value,b=$('#p2').value;
+  if(!ad||!u)return err('Ad soyad ve kullanıcı adı girin.');if(a!==b)return err('Şifreler aynı değil.');
+  busy(true,'Yöneticiyi oluştur');const r=await desktop.kurulum({ad,u,sifre:a});busy(false,'Yöneticiyi oluştur');
+  if(r&&r.hata)return err(r.hata);vKod(r.kurtarmaKodu)}
+function vKod(kod){
+  $('#c').innerHTML=`<h2>Kurtarma anahtarı</h2>
+  <p>Bu anahtar <b>yalnızca şimdi bir kez</b> gösterilir. Tüm yönetici şifreleri unutulursa verilere ulaşmanın tek yolu budur.</p>
+  <div class="code">${esc(kod)}</div>
+  <p class="hint">Yazdırıp kasada ya da kilitli bir dolapta saklayın. E-postayla göndermeyin, bilgisayarda düz metin olarak tutmayın.</p>
+  <div class="row noprint"><button onclick="print()">Yazdır</button></div>
+  <label class="noprint" style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ok" style="width:auto" onchange="$('#go').disabled=!this.checked"> Kurtarma anahtarını güvenli bir yere kaydettim</label>
+  <div class="row noprint"><button class="ok full" id="go" disabled onclick="desktop.basla()">Programı aç</button></div>`}
+function vErisim(){
+  $('#c').innerHTML=`<h2>Ortak klasöre ulaşılamıyor</h2><p>${esc(D.sharedDir||'')}</p><p class="hint">Ağ bağlantınızı ya da VPN'i kontrol edin. Bu bilgisayarda daha önce giriş yapıldıysa ortak klasör yokken de son bilgilerle giriş yapılabilir; yapılmadıysa önce bağlanmanız gerekir.</p>
+  <div class="row"><button class="pr" onclick="yukle()">Tekrar dene</button></div>${loc()}`}
+function vKayip(){
+  $('#c').innerHTML=`<h2>Kullanıcı dosyası bulunamadı</h2><p>Bu klasörde şifreli veri var ama kullanıcı dosyası (<b>siparis_kullanicilar.json</b>) yok. Silinmiş ya da taşınmış olabilir.</p>
+  <p class="hint">Yöneticiniz, klasördeki <b>yedekler</b> altındaki en yeni <b>kullanicilar_…json</b> dosyasını ana klasöre <b>siparis_kullanicilar.json</b> adıyla kopyalayarak geri getirebilir. Güvenlik nedeniyle burada yeni kurulum yapılamaz.</p>
+  <div class="row"><button class="pr" onclick="yukle()">Tekrar dene</button></div>${loc()}`}
+yukle();
+</script></body></html>
