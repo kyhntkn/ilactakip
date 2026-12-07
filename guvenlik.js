@@ -80,7 +80,8 @@ function signedText(kr) {
   return JSON.stringify({
     format: kr.format, v: kr.v, adminPub: kr.adminPub, kid: kr.kid, ayarlar: kr.ayarlar, eskiAnahtarlar: kr.eskiAnahtarlar || [],
     kurtarma: { pub: kr.kurtarma.pub, dek: kr.kurtarma.dek, adm: kr.kurtarma.adm },
-    kullanicilar: kr.kullanicilar.map(u => ({ u: u.u, ad: u.ad, rol: u.rol, pub: u.pub, dek: u.dek, adm: u.adm || null }))
+    kullanicilar: kr.kullanicilar.map(u => ({ u: u.u, ad: u.ad, rol: u.rol, pub: u.pub, dek: u.dek, adm: u.adm || null })),
+    sirket: kr.sirket || undefined
   });
 }
 function verifyKr(kr) {
@@ -249,7 +250,7 @@ function createAuth({ userDir, identityHost } = {}) {
     const keys = await anahtarlariAc(kr, priv, k.dek);
     let adminPriv = null;
     if (k.rol === 'yonetici' && k.adm) adminPriv = crypto.createPrivateKey({ key: unwrap(priv, k.adm, 'adm'), format: 'der', type: 'pkcs8' });
-    ses = { u, ad: k.ad, rol: k.rol, kurtarma: false, priv, keys, kid: kr.kid, adminPriv, mustChange: !!k.mustChange, ayarlar: kr.ayarlar || VARSAYILAN, krRev: kr.rev };
+    ses = { u, ad: k.ad, rol: k.rol, kurtarma: false, priv, keys, kid: kr.kid, adminPriv, mustChange: !!k.mustChange, ayarlar: kr.ayarlar || VARSAYILAN, krRev: kr.rev, sirketJson: JSON.stringify(kr.sirket || null) };
     try { const s = await fsp.stat(krFile(c)); ses.krStat = s.mtimeMs + ':' + s.size; } catch (e) {}
     // İmzası doğru ama ortak dosya yoksa (kopyadan girildi) ve yöneticiyse: ortak dosyayı geri yaz
     if (adminPriv) { try { await fsp.stat(krFile(c)); } catch (e) { if (e.code === 'ENOENT') await writeAtomic(krFile(c), JSON.stringify(kr, null, 1)).catch(() => {}); } }
@@ -388,6 +389,34 @@ function createAuth({ userDir, identityHost } = {}) {
     return hedef ? 'ayni' : 'kopyalandi';
   }
 
+  // ---------- şirket bilgileri (ad, logo, adres, telefon, e-posta, vergi dairesi / no) ----------
+  // Kullanıcı dosyasında, yönetici imzasıyla saklanır: giriş ekranında da görünür ama yönetici dışında kimse değiştiremez.
+  async function sirketAl() {
+    const c = await cfgRead(), { kr } = await readKr(c);
+    return kr && verifyKr(kr) && kr.sirket ? kr.sirket : null;
+  }
+  const LIM = { ad: 120, adres: 300, tel: 40, eposta: 120, vd: 80, vno: 11 };
+  async function sirketKaydet(o) {
+    const { c, kr } = await adminKr();
+    const t = k => String((o && o[k]) || '').replace(/[\u0000-\u001f]+/g, k === 'adres' ? '\n' : ' ').trim().slice(0, LIM[k]);
+    const sk = { ad: t('ad'), adres: t('adres'), tel: t('tel'), eposta: t('eposta'), vd: t('vd'), vno: t('vno'), logo: null, logoW: 0, logoH: 0, guncelleme: now() };
+    if (!sk.ad) throw new GirisHatasi('Şirket adını girin.', 'kural');
+    if (sk.eposta && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sk.eposta)) throw new GirisHatasi('E-posta adresi geçersiz.', 'kural');
+    if (sk.vno && !/^\d{10,11}$/.test(sk.vno)) throw new GirisHatasi('Vergi no 10 haneli (şahıs şirketinde TC kimlik no ise 11 haneli) olmalı.', 'kural');
+    if (o && o.logo) {
+      const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(o.logo);
+      if (!m) throw new GirisHatasi('Logo PNG ya da JPG olmalı.', 'kural');
+      const b = Buffer.from(m[2], 'base64');
+      if (b.length > 200 * 1024) throw new GirisHatasi('Logo en fazla 200 KB olabilir.', 'kural');
+      const png = b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), jpg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+      if (!(png && m[1] === 'png') && !(jpg && m[1] === 'jpeg')) throw new GirisHatasi('Logo dosyası bozuk ya da biçimi tanınmadı.', 'kural');
+      sk.logo = o.logo; sk.logoW = Math.max(1, Math.min(5000, +o.logoW || 1)); sk.logoH = Math.max(1, Math.min(5000, +o.logoH || 1));
+    }
+    kr.sirket = sk; signKr(kr, ses.adminPriv); await writeKr(kr, c);
+    ses.sirketJson = JSON.stringify(sk);
+    return sk;
+  }
+
   // ---------- oturum sırasında: kullanıcı dosyası değişti mi? (başka yönetici sildi / rol değiştirdi / anahtar yeniledi) ----------
   async function yenile() {
     if (!ses) return {};
@@ -410,8 +439,9 @@ function createAuth({ userDir, identityHost } = {}) {
     if (k.pub !== pubB64(crypto.createPublicKey(ses.priv))) return { iptal: 'Şifreniz bir yönetici tarafından sıfırlandı; yeni şifrenizle tekrar giriş yapın.' };
     if (k.rol !== ses.rol) return { iptal: 'Rolünüz değiştirildi (' + ROLLER[k.rol] + '); lütfen tekrar giriş yapın.' };
     ses.ayarlar = kr.ayarlar || ses.ayarlar;
-    if (kr.kid !== ses.kid) { const keys = await anahtarlariAc(kr, ses.priv, k.dek); for (const [a, b] of keys) ses.keys.set(a, b); ses.kid = kr.kid; return { anahtar: true }; }
-    return {};
+    const sj = JSON.stringify(kr.sirket || null), sirketDegisti = ses.sirketJson !== undefined && ses.sirketJson !== sj; ses.sirketJson = sj;
+    if (kr.kid !== ses.kid) { const keys = await anahtarlariAc(kr, ses.priv, k.dek); for (const [a, b] of keys) ses.keys.set(a, b); ses.kid = kr.kid; return { anahtar: true, sirket: sirketDegisti }; }
+    return sirketDegisti ? { sirket: true } : {};
   }
 
   // ---------- veri şifreleme (store.js kullanır) ----------
@@ -437,7 +467,7 @@ function createAuth({ userDir, identityHost } = {}) {
 
   return {
     durum, oturum, klasorSec, yerelKullan, kurulum, kurulumKoduAl, giris, kurtarmaGiris, cikis, dogrula, sifreDegistir,
-    liste, ekle, sifreSifirla, rolDegistir, sil, kurtarmaYenile, yenile, klasorHazirla, crypt,
+    liste, ekle, sifreSifirla, rolDegistir, sil, kurtarmaYenile, yenile, klasorHazirla, sirketAl, sirketKaydet, crypt,
     yonetici: () => !!(ses && ses.rol === 'yonetici'), izleyici: () => !!(ses && ses.rol === 'izleyici'),
     kimlik: () => ses ? { user: ses.u, host, by: (ses.kurtarma ? 'kurtarma' : ses.u) + '@' + host } : null,
     paths: { CFG, dataDir }

@@ -15,6 +15,8 @@ ipcRenderer.on('app:flush', async () => {
   ipcRenderer.send('app:flushed');
 });
 ipcRenderer.on('app:saveNow', () => { if (saveNowCb) saveNowCb(); });
+let sirketCb = null;
+ipcRenderer.on('sirket', () => { if (sirketCb) sirketCb(); });
 
 const inv = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
 contextBridge.exposeInMainWorld('desktop', {
@@ -63,5 +65,9 @@ contextBridge.exposeInMainWorld('desktop', {
   // işlem kaydı
   islemEkle: (tur, ozet) => inv('islem:ekle', tur, ozet),
   islemListe: f => inv('islem:liste', f),
-  islemKontrol: () => inv('islem:kontrol')
+  islemKontrol: () => inv('islem:kontrol'),
+  // şirket bilgileri
+  sirketAl: () => inv('sirket:al'),
+  sirketKaydet: o => inv('sirket:kaydet', o),
+  onSirket: cb => { sirketCb = cb; }
 });

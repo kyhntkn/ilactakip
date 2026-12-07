@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>İlaç Sipariş Takip — Giriş</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script>
 <style>
 :root{color-scheme:light;--bg:#f4f6f8;--card:#fff;--tx:#1c2630;--mut:#5b6b7a;--bd:#d8dee4;--in:#fff;--inbd:#b9c4cf;--pri:#12355b;--hdr:#12355b;--grn:#1f7a4d;--neg:#b3261e;--warn:#fff4d6;--warntx:#4a3800;--code:#eef3f8}
 html[data-theme=dark]{color-scheme:dark;--bg:#0f1720;--card:#17212c;--tx:#e3e9ef;--mut:#9aa9b8;--bd:#2a3744;--in:#101922;--inbd:#3a4a5a;--pri:#2f6db3;--hdr:#0b2440;--grn:#23885a;--neg:#ff7b72;--warn:#3a2f12;--warntx:#f3dfa6;--code:#1f2d3b}
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,Segoe UI,Arial;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
 header{background:var(--hdr);color:#fff;padding:12px 18px;font-size:18px;font-weight:600}
-main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+#marka{text-align:center;margin-bottom:18px}#marka:empty{display:none}#marka img{max-height:90px;max-width:300px;object-fit:contain;background:#fff;border-radius:8px;padding:6px 10px;display:block;margin:0 auto 10px}
+#marka .ad{font-size:18px;font-weight:700}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:24px;width:min(460px,100%);box-shadow:0 6px 24px rgba(0,0,0,.08)}
 h2{margin:0 0 6px;font-size:20px}p{margin:6px 0 12px}.hint{color:var(--mut);font-size:13px}
 label{display:block;font-weight:600;margin:12px 0 4px}
@@ -23,7 +25,7 @@ a{color:var(--pri);cursor:pointer;text-decoration:underline}html[data-theme=dark
 .loc{font-size:12px;color:var(--mut);word-break:break-all;margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
 @media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:0}.code{background:#fff;border:2px solid #000}}
 </style></head>
-<body><header>İlaç Sipariş Takip</header><main><div class="card" id="c">Yükleniyor…</div></main>
+<body><header>İlaç Sipariş Takip</header><main><div id="marka"></div><div class="card" id="c">Yükleniyor…</div></main>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -32,7 +34,9 @@ let D=null,eskiSifre=null,pinHata=false;
 const err=m=>{const e=$('#err');if(e)e.textContent=m||''};
 const busy=(b,t)=>{document.querySelectorAll('button').forEach(x=>x.disabled=b);const x=$('#go');if(x&&t)x.textContent=b?'Lütfen bekleyin…':t};
 const loc=k=>`<div class="loc">${D.sharedDir?'Ortak klasör: <b>'+esc(D.sharedDir)+'</b>':'Bu bilgisayarda tek kullanıcı (ortak klasör yok)'} · <a onclick="klasor()">değiştir</a>${k&&D.sharedDir?' · <a onclick="yerel()">ortak klasörü kullanma</a>':''}</div>`;
-async function yukle(){D=await desktop.girisDurum();if(D.hata){$('#c').innerHTML='<p class="err">'+esc(D.hata)+'</p>';return}
+async function marka(){try{const s=await desktop.sirketAl();const e=$('#marka');if(!s||s.hata||!s.ad){e.innerHTML='';return}
+  e.innerHTML=(s.logo?'<img src="'+esc(s.logo)+'" alt="">':'')+'<div class="ad">'+esc(s.ad)+'</div>';document.title=s.ad+' — İlaç Sipariş Takip'}catch(x){}}
+async function yukle(){marka();D=await desktop.girisDurum();if(D.hata){$('#c').innerHTML='<p class="err">'+esc(D.hata)+'</p>';return}
   if(D.durum==='acik'){await desktop.basla();return}
   ({giris:vGiris,kurulum:vKurulum,erisim_yok:vErisim,kullanici_dosyasi_yok:vKayip}[D.durum]||vGiris)()}
 async function klasor(){const r=await desktop.klasorSec();if(r&&r.hata)return err(r.hata);pinHata=false;yukle()}
