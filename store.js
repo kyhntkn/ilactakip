@@ -116,7 +116,7 @@ async function readEnv(file, crypt = null, allowPlain) {
   return parseEnv(text, mtime, crypt, allowPlain);
 }
 
-function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null }) {
+function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null, hazirlik = null }) {
   const T = { ...DEFAULT_T, ...(timing || {}) };
   const me = identity || ident();
   const session = crypto.randomUUID();
@@ -653,8 +653,27 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     const loc = await loadLocal().catch(e => { if (!e.anahtarYok) st.err = 'Kayıt dosyası okunamadı: ' + e.message; return null; });
     if (loc) st.env = loc;
     if (!canEdit && !cfg.sharedDir) st.mode = 'view';
+    // Ortak alana bağlanma arka planda yapılır: ekran bu bilgisayardaki son veriyle hemen açılır,
+    // kilit alınana kadar salt okunur kalır; ortak alandaki daha yeni veri gelince ekrana gönderilir.
+    let hazir = Promise.resolve();
     if (cfg.sharedDir) {
-      st.mode = 'view'; setShared('offline');
+      st.mode = 'view'; setShared('baglaniyor');
+      hazir = baglan().catch(() => {});
+    } else timer = setInterval(schedulePoll, T.poll);
+    return { hazir };
+  }
+  async function baglan() {
+    // Ortak klasöre özgü tek seferlik hazırlık (eski şifresiz dosya kontrolü); başarılıysa bir daha yapılmaz
+    const dir = cfg.sharedDir;
+    if (hazirlik && !(cfg.hazirlikTamam || []).includes(dir)) {
+      try { await hazirlik(dir); cfg.hazirlikTamam = [...(cfg.hazirlikTamam || []).filter(d => d !== dir), dir]; await saveCfg(); }
+      catch (e) { /* ortak alana ulaşılamadı: bir sonraki açılışta tekrar denenir */ }
+    }
+    if (stopped) return;
+    // Düzenli kontrol, hazırlık bittikten sonra başlar (hazırlık sırasında ortak dosya okunmasın)
+    timer = setInterval(schedulePoll, T.poll);
+    if (cfg.sharedDir !== dir) return;
+    {
       // Açılışta: kilit boşsa (ya da bu bilgisayarda kapanmadan kalmışsa) düzenleme hakkını al
       await queue(async () => {
         try {
@@ -666,8 +685,8 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
         } catch (e) { setShared('offline', { err: e.message }); }
       });
       await queue(poll);
+      push();
     }
-    timer = setInterval(schedulePoll, T.poll);
   }
 
   // Program kapanırken: bekleyen yazmayı bitir, kilidi bırak

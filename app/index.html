@@ -172,17 +172,18 @@ function paintSv(st){const e=document.querySelector('#sv');let h='';
   const sh=st&&st.shared;
   h+=`💾 Son kayıt: <b>${st&&st.lastSavedAt?fdt(st.lastSavedAt):'—'}</b>`;
   if(sh&&sh.enabled&&st.savedBy)h+=` — ${esc(st.savedBy)}${st.rev?' · sürüm '+st.rev:''}`;
-  if(sh&&sh.enabled)h+=' · '+(sh.state==='offline'?(st.pending?'⚠ Ortak alana ulaşılamıyor — değişiklikleriniz bu bilgisayarda saklanıyor, bağlantı gelince gönderilecek':'⚠ Ortak alana ulaşılamıyor')
+  if(sh&&sh.enabled)h+=' · '+(sh.state==='baglaniyor'?'🔄 Ortak alana bağlanılıyor…':sh.state==='offline'?(st.pending?'⚠ Ortak alana ulaşılamıyor — değişiklikleriniz bu bilgisayarda saklanıyor, bağlantı gelince gönderilecek':'⚠ Ortak alana ulaşılamıyor')
     :st.pending?'⏳ Ortak alana gönderiliyor…':'🌐 Ortak alan: bağlı');
   if(e)e.innerHTML=h;const d=document.querySelector('#svd');if(d)d.innerHTML=h}
 const dk=ms=>Math.max(1,Math.round((ms||0)/60000));
 function paintMode(st){const e=document.querySelector('#modeBar');if(!e)return;
   if(!DESK||!st||(st.mode==='local'&&!IZLEYICI)){e.className='noprint';e.innerHTML='';return}
   const L=st.lock||{},R=st.req||{},b=(f,t,c)=>`<button class="${c||''}" onclick="dCall('${f}')">${t}</button>`;let h='',cls;
-  if(IZLEYICI){e.className='noprint on view';e.innerHTML='👁 <b>İzleyici</b> rolündesiniz: verileri yalnızca görüntüleyebilirsiniz.'+(L.by?` Şu an <b>${esc(L.by)}</b> düzenliyor; değişiklikler ekranınıza kendiliğinden gelir.`:'')+(st.shared&&st.shared.state==='offline'?' ⚠ Ortak alana ulaşılamıyor; son alınan veri gösteriliyor.':'');return}
+  if(IZLEYICI){e.className='noprint on view';e.innerHTML='👁 <b>İzleyici</b> rolündesiniz: verileri yalnızca görüntüleyebilirsiniz.'+(L.by?` Şu an <b>${esc(L.by)}</b> düzenliyor; değişiklikler ekranınıza kendiliğinden gelir.`:'')+(st.shared&&st.shared.state==='baglaniyor'?' 🔄 Ortak alana bağlanılıyor…':st.shared&&st.shared.state==='offline'?' ⚠ Ortak alana ulaşılamıyor; son alınan veri gösteriliyor.':'');return}
   if(st.mode==='edit'){cls='edit';h=`✏️ <b>Düzenleme sizde.</b> Siz düzenlerken diğer kullanıcılar yalnızca görüntüleyebilir.${b('releaseEdit','Düzenlemeyi bırak')}`}
   else{cls='view';h='👁 <b>Salt okunur.</b> ';
-    if(st.shared&&st.shared.state==='offline')h+='Ortak alana ulaşılamıyor; son alınan veri gösteriliyor.';
+    if(st.shared&&st.shared.state==='baglaniyor')h+='🔄 Ortak alana bağlanılıyor… Bu bilgisayardaki son veri gösteriliyor; düzenleme hakkı birazdan alınacak.';
+    else if(st.shared&&st.shared.state==='offline')h+='Ortak alana ulaşılamıyor; son alınan veri gösteriliyor.';
     else if(L.free)h+=L.reservedFor?`Düzenleme ${esc(L.reservedFor)} kullanıcısına devrediliyor…`:`Şu an kimse düzenlemiyor. ${b('requestEdit','Düzenlemeye başla','pr')}`;
     else if(L.stale)h+=`<b>${esc(L.by)}</b> düzenliyordu ama yaklaşık ${dk(L.ageMs)} dakikadır bağlantısı yok. ${b('takeover','Düzenlemeyi devral','pr')}`;
     else if(L.by){h+=`Şu an <b>${esc(L.by)}</b> düzenliyor${L.since?' ('+fdt(L.since)+' itibarıyla)':''}. Yapılan değişiklikler ekranınıza kendiliğinden gelir. `;

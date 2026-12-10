@@ -63,13 +63,14 @@ async function oturumBaslat() {
   const idn = auth.kimlik();
   // Bu sürümden önce şifresiz kaydedilmiş dosyalar varsa şifrele (bu bilgisayar + ortak klasör)
   try { await migrateLegacy(path.join(userDir(), 'veri'), auth.crypt, { plainName: LOCAL_NAME_PLAIN, encName: LOCAL_NAME_ENC, idn }); } catch (e) { console.error('yerel geçiş', e); }
-  if (d.sharedDir) { try { if (await hasLegacy(d.sharedDir)) await migrateLegacy(d.sharedDir, auth.crypt, { plainName: SHARED_NAME_PLAIN, encName: SHARED_NAME_ENC, idn }); } catch (e) { console.error('ortak geçiş', e); } }
   const veriDir = path.join(userDir(), 'veri');
   islemKok = d.sharedDir || veriDir;   // işlem kaydının asıl yeri (ortak klasör değişince güncellenir)
   islem = createIslem({ kokDir: () => islemKok, yerelDir: path.join(userDir(), 'islem_kaydi_kopya'),
     crypt: auth.crypt, kimlik: auth.kimlik, oturum: auth.oturum });
   store = createStore({
     userDir: userDir(), msgBox, flushRenderer, identity: idn, crypt: auth.crypt, canEdit: !auth.izleyici(),
+    // Ortak klasördeki eski şifresiz dosyaları şifrele — her klasör için bir kez, arka planda (klasöre ulaşılamazsa hata verir, sonra tekrar denenir)
+    hazirlik: async dir => { await require('fs').promises.stat(dir); if (await hasLegacy(dir)) await migrateLegacy(dir, auth.crypt, { plainName: SHARED_NAME_PLAIN, encName: SHARED_NAME_ENC, idn }); },
     islem: { veriKaydi: islem.veriKaydi, olay: w => { if (!/^kaydetti/.test(w)) not('Ortak alan', w.charAt(0).toUpperCase() + w.slice(1)); } },
     notify: s => { if (alive()) win.webContents.send('status', s); },
     pushData: (json, epoch) => { if (alive()) win.webContents.send('data', { json, epoch }); }

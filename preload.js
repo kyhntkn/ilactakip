@@ -7,7 +7,9 @@ const boot = ipcRenderer.sendSync('boot');
 let epoch = boot.epoch;
 let statusCb = null, flushCb = null, saveNowCb = null, dataCb = null, lastData = null;
 
-ipcRenderer.on('status', (_e, s) => { if (statusCb) statusCb(s); });
+// Sayfa hazır olmadan gelen son durum saklanır (ortak alana bağlanma arka planda sürerken gelebilir)
+let lastStatus = null;
+ipcRenderer.on('status', (_e, s) => { if (statusCb) statusCb(s); else lastStatus = s; });
 // Ortak alandan yeni veri geldi (salt okunur ekranın canlı güncellenmesi, düzenleme hakkı alınınca güncel veri)
 ipcRenderer.on('data', (_e, d) => { epoch = d.epoch; if (dataCb) dataCb(d.json); else lastData = d.json; });
 ipcRenderer.on('app:flush', async () => {
@@ -38,7 +40,7 @@ contextBridge.exposeInMainWorld('desktop', {
   openBackups: () => inv('open:backups'),
   openSharedBackups: () => inv('open:sharedBackups'),
   openLog: () => inv('open:log'),
-  onStatus: cb => { statusCb = cb; },
+  onStatus: cb => { statusCb = cb; if (lastStatus !== null) { const s = lastStatus; lastStatus = null; cb(s); } },
   onData: cb => { dataCb = cb; if (lastData !== null) { const j = lastData; lastData = null; cb(j); } },
   onFlush: cb => { flushCb = cb; },
   onSaveNow: cb => { saveNowCb = cb; },
