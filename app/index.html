@@ -876,17 +876,25 @@ function entries(cid){migrateBudget();migrateOrders();
   cs.forEach(c=>{const map={};P(c).forEach(p=>{const k=nc(p.code)||p.name;map[k]={cid:c,k,name:p.name,code:p.code,o:z(),b:z()}});
     (S.orders[c]||[]).forEach(it=>{
       const k=it.code||it.name;map[k]=map[k]||{cid:c,k,name:it.name,code:it.code,o:z(),b:z()};map[k].o=valArr(it);});
-    Object.values(map).forEach(e=>{e.a=fiiliWin(c,e.k);out.push(e)});});
+    // Bütçe ve revize bütçe: aynı ürüne (malzeme koduna) göre 15 aylık pencereye yerleştirilir.
+    // Bütçe Karşılaştırma sekmesiyle aynı kapsam: yalnızca tanımlı / siparişi olan ürünler.
+    [['b',S.budget],['rv',S.revize]].forEach(([f,src])=>((src||{})[c]||[]).forEach(it=>{
+      const n=nc(it.code),k=n&&map[n]?n:(it.code||it.name);if(!map[k])return;
+      const a=bArr(it),cur=map[k][f]||z();map[k][f]=cur.map((v,i)=>v+(+a[i]||0));}));
+    Object.values(map).forEach(e=>{e.rv=e.rv||z();e.a=fiiliWin(c,e.k);out.push(e)});});
   return out;}
 const col=(l,f)=>l.reduce((s,e)=>s.map((v,i)=>v+(e[f][i]||0)),z());
 
 function summary(l){
-  const o=col(l,'o'),b=col(l,'b'),a=col(l,'a');
+  const o=col(l,'o'),b=col(l,'b'),rv=col(l,'rv'),a=col(l,'a');
   return `<table>${head('<th class="l">Özet</th>')}
   <tr><td class="l">Sipariş</td>${cells(o)}</tr><tr><td class="l">Bütçe</td>${cells(b)}</tr>
   <tr class="t"><td class="l">Fark % (Sipariş / Bütçe)</td>${o.map((v,i)=>pc(v,b[i])).join('')}${pc(sum(o),sum(b))}</tr>
+  <tr><td class="l">Revize Bütçe</td>${cells(rv)}</tr>
+  <tr class="t"><td class="l">Fark % (Sipariş / Revize)</td>${o.map((v,i)=>pc(v,rv[i])).join('')}${pc(sum(o),sum(rv))}</tr>
   <tr><td class="l">Fiili</td>${cells(a)}</tr>
-  <tr class="t"><td class="l">Fark % (Fiili / Bütçe)</td>${a.map((v,i)=>pc(v,b[i])).join('')}${pc(sum(a),sum(b))}</tr></table>`;}
+  <tr class="t"><td class="l">Fark % (Fiili / Bütçe)</td>${a.map((v,i)=>pc(v,b[i])).join('')}${pc(sum(a),sum(b))}</tr>
+  <tr class="t"><td class="l">Fark % (Fiili / Revize)</td>${a.map((v,i)=>pc(v,rv[i])).join('')}${pc(sum(a),sum(rv))}</tr></table>`;}
 
 let MENU=false,MSUB=false;
 function pickCust(id){cur=id;SM=0;T='musteri';MENU=false;render()}
@@ -944,7 +952,7 @@ function annualCompare(l,year){
     const o=Array(12).fill(0),b=Array(12).fill(0);
     const oi=(S.orders[e.cid]||[]).find(it=>(it.code||it.name)===e.k);
     if(oi&&oi.v)Object.keys(oi.v).forEach(mk=>{const [yy,mm]=mk.split('-').map(Number);if(yy===year)o[mm]+=+oi.v[mk]||0});
-    const bi=(S.budget[e.cid]||[]).find(it=>(it.code||it.name)===e.k);
+    const bi=(S.budget[e.cid]||[]).find(it=>(it.code||it.name)===e.k||nc(it.code)===e.k);
     if(bi){if(bi.v){for(let m=0;m<12;m++)b[m]=+(bi.v[year+'-'+m]||0)}else if(S.start){(bi.m||[]).forEach((v,i)=>{const d=S.start.m+i,y=S.start.y+Math.floor(d/12),m=d%12;if(y===year)b[m]+=+(v||0)})}}
     const af=fiiliYear(e.cid,e.k,year),ar=revYear(e.cid,e.k,year),a12=yArr((S.ordB||{})[e.cid]||[],e.k,year);
     return {...e,ao:o,ab:b,af,ar,a12};
@@ -1038,7 +1046,7 @@ function vKarsi(){
   Object.values(S.budget||{}).forEach(arr=>(arr||[]).forEach(it=>Object.keys(it.v||{}).forEach(k=>{const y=+k.slice(0,4);if(y)years.add(y)})));
   const l=annualCompare(entries(cur),compareYear);
   const budgetYears=[...new Set([...years,compareYear,new Date().getFullYear()])].sort((a,b)=>a-b);
-  return `<div class="card noprint"><h3>Bütçe / Revize Bütçe Excel yükleme</h3><p class="hint">Bu alana yüklenen dosyalar yalnızca Bütçe Karşılaştırma sekmesinde kullanılır. Her dosya seçilen yılın <b>Ocak–Aralık 12 aylık</b> verisi olarak kaydedilir; 15 aylık müşteri sipariş verisini ve diğer sekmelerin dönemini değiştirmez. Malzeme kodları Ürün / Parti Tanımı ile eşleştirilir.</p><div class="row"><label>Veri türü: <select id="utype"><option value="budget">Bütçe</option><option value="revize">Revize Bütçe</option></select></label><label>Yıl: <select id="sy">${budgetYears.map(y=>`<option value="${y}" ${y===compareYear?'selected':''}>${y}</option>`).join('')}</select></label><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Bütçe Excel'ini yükle</button></div><p class="hint">Excel'de Malzeme Kodu, ürün adı ve Ocak–Aralık aylarına ait 12 sütun bulunmalıdır.</p></div>`+`<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}</div><h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+cmp(l,compareYear);}
+  return `<div class="card noprint"><h3>Bütçe / Revize Bütçe Excel yükleme</h3><p class="hint">Bu alana yüklenen bütçe ve revize bütçe, Bütçe Karşılaştırma sekmesinde ve müşteri sayfasındaki Özet tablosunda görünür. Her dosya seçilen yılın <b>Ocak–Aralık 12 aylık</b> verisi olarak kaydedilir; 15 aylık müşteri sipariş verisini ve diğer sekmelerin dönemini değiştirmez. Malzeme kodları Ürün / Parti Tanımı ile eşleştirilir.</p><div class="row"><label>Veri türü: <select id="utype"><option value="budget">Bütçe</option><option value="revize">Revize Bütçe</option></select></label><label>Yıl: <select id="sy">${budgetYears.map(y=>`<option value="${y}" ${y===compareYear?'selected':''}>${y}</option>`).join('')}</select></label><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Bütçe Excel'ini yükle</button></div><p class="hint">Excel'de Malzeme Kodu, ürün adı ve Ocak–Aralık aylarına ait 12 sütun bulunmalıdır.</p></div>`+`<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}</div><h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+cmp(l,compareYear);}
 function cmp(l,year){
   year=year||(S.start?S.start.y:new Date().getFullYear());
   let r=`<div class="card"><h3>${year} yılı — ilaç bazında Sipariş – Fiili – Bütçe – Revize farkı</h3><table class="cmpt">${annualHead('<th class="l">Müşteri</th><th class="l">İlaç</th><th class="l">Kod</th><th class="l">Tür</th>')}`;
