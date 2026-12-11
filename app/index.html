@@ -557,6 +557,22 @@ function tlLabels(K){return K.map(k=>{const [y,m]=k.split('-').map(Number);retur
 function tlArr(list,k,K){const a=K.map(()=>0);(list||[]).forEach(x=>{if((nc(x.code)||x.name)!==k)return;K.forEach((key,i)=>{a[i]+=+((x.v||{})[key])||0})});return a}
 function tlFiili(c,k,K){const a=K.map(()=>0),mo=((S.series||{})[c]||{})[k]||{};K.forEach((key,i)=>(mo[key]||[]).forEach(x=>a[i]+=+x.q||0));return a}
 function grYear(){return compareYear||(S.start?S.start.y:new Date().getFullYear())}
+// Grafik dönemi: 'yil' = bütçe yılı (12 ay), '15ay' = sipariş dönemi, 'tum' = geçmiş aylar + sipariş dönemi
+const mkOrd=k=>{const [y,m]=k.split('-').map(Number);return y*12+m};
+function grKeys(){const d=GD.donem||'15ay';if(d==='yil')return yearKeys();
+  let ks=d==='15ay'?[...windowKeys()]:[...new Set([...monthKeysAll(),...windowKeys()])];
+  if(!ks.length)return yearKeys();const ns=ks.map(mkOrd),lo=Math.min(...ns),hi=Math.max(...ns),out=[];
+  for(let t=lo;t<=hi;t++)out.push(Math.floor(t/12)+'-'+(t%12));return out}
+function grOrd(c,k,mk){const f=l=>(l||[]).find(x=>(nc(x.code)||x.name)===k);
+  const it=f(S.orders[c]);if(it&&it.v&&(mk in it.v))return +it.v[mk]||0;
+  const arc=S.arsiv||[];for(let i=arc.length-1;i>=0;i--){const x=f((arc[i].data||{})[c]);if(x&&x.v&&(mk in x.v))return +x.v[mk]||0}return 0}
+function grRows(K){if((GD.donem||'15ay')==='yil')return gRows();const out=[];
+  S.customers.forEach(cu=>{const c=cu.id,ks=new Map(),add=(code,name)=>{const k=nc(code)||name;if(k&&!ks.has(k))ks.set(k,{code:code||k,name:name||k})};
+    P(c).forEach(p=>add(p.code,p.name));(S.orders[c]||[]).forEach(x=>add(x.code,x.name));(S.arsiv||[]).forEach(a=>((a.data||{})[c]||[]).forEach(x=>add(x.code,x.name)));
+    Object.keys((S.series||{})[c]||{}).forEach(k=>add(k,k));
+    ks.forEach((v,k)=>{const o=K.map(mk=>grOrd(c,k,mk)),b=tlArr((S.budget||{})[c],k,K),rv=tlArr((S.revize||{})[c],k,K),f=tlFiili(c,k,K);
+      if(![o,b,rv,f].some(a=>a.some(x=>x)))return;out.push({cid:c,k,code:v.code,name:v.name,cust:cu.name,o,b,f,rv})})});
+  return out}
 function yearKeys(){const Y=grYear();return Array.from({length:12},(_,m)=>Y+'-'+m)}
 function gRows(){
   const Y=grYear();
@@ -633,7 +649,7 @@ function budgetBars(items,color,color2){color=color||GC2.gold;color2=color2||GC2
   for(let t=0;t<=4;t++){const y=pt+ph*(1-t/4);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#eef2f6"/><text x="${pl-6}" y="${y+4}" text-anchor="end" fill="#8a97a6">${fq(maxV*t/4)}</text>`}
   items.forEach((x,i)=>{const cx=pl+gw*i+gw/2,bx=two?cx-bw-1:cx-bw/2,y=yv(x.b),h=pt+ph-y;
     if(x.b>0)s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${color}"><title>${esc(x.label)} — ${esc(x.tip||'bütçe')}: ${fq(x.b)}</title></rect>`;
-    s+=`<text x="${bx+bw/2}" y="${y-5}" text-anchor="middle" fill="#1c2630" font-size="${two?9:10}">${x.b?fq(x.b):''}</text>`;
+    if(items.length<=13)s+=`<text x="${bx+bw/2}" y="${y-5}" text-anchor="middle" fill="#1c2630" font-size="${two?9:10}">${x.b?fq(x.b):''}</text>`;
     if(two){const fv=x.f||0,fy=yv(fv),fh=pt+ph-fy,fx=cx+1;
       if(fv>0)s+=`<rect x="${fx}" y="${fy}" width="${bw}" height="${fh}" rx="3" fill="${color2}"><title>${esc(x.label)} — fiili: ${fq(fv)}</title></rect>`;
       s+=`<text x="${fx+bw/2}" y="${fy-5}" text-anchor="middle" fill="#1c2630" font-size="9">${fv?fq(fv):''}</text>`}
@@ -643,6 +659,7 @@ function defaultRange(rows,K){const L=K.length;
   if(Number.isInteger(GD.from)&&Number.isInteger(GD.to)&&GD.from>=0&&GD.from<L&&GD.to>=0&&GD.to<L)return;
   const tot=gSum(rows,L);
   const first=(()=>{for(let i=0;i<L;i++){if(tot.b[i]>0||tot.o[i]>0||tot.rv[i]>0)return i}return 0})();
+  if((GD.donem||'15ay')!=='yil'){GD.from=0;GD.to=L-1;return}
   GD.from=first;GD.to=Math.min(first+11,L-1)}
 function gBody(rows,K){
   const L=K.length,labels=tlLabels(K),tot=gSum(rows,L);
@@ -687,23 +704,24 @@ function gBody(rows,K){
   </div>`}
 function vGrafik(){
   if(!S.customers.length)return '<div class="card">Önce müşteri tanımlayın.</div>';
-  const K=yearKeys(),Y=grYear();
-  const rows=gRows(),labels=tlLabels(K);
+  const K=grKeys(),Y=grYear(),D=GD.donem||'15ay',L1=K.length-1;
+  const rows=grRows(K),labels=tlLabels(K);
   defaultRange(rows,K);
   const opts=GD.scope==='musteri'?`<option value="all">Tüm müşteriler</option>`+S.customers.map(c=>`<option value="${c.id}" ${GD.tc===c.id?'selected':''}>${esc(c.name)}</option>`).join(''):
     `<option value="all">Tüm ürünler</option>`+gProd(rows,K.length).map(p=>`<option value="${esc(p.k)}" ${GD.tp===p.k?'selected':''}>${esc(p.name)} (${esc(p.code)})</option>`).join('');
   return `<div class="card noprint"><div class="row">
-    <span class="hint">Yıl: ${Y} (Bütçe Karşılaştırma ile aynı)</span>
+    <label>Dönem: <select onchange="GD.donem=this.value;GD.from=null;GD.to=null;render()"><option value="15ay" ${D==='15ay'?'selected':''}>${N} aylık sipariş dönemi</option><option value="tum" ${D==='tum'?'selected':''}>Geçmiş aylar + sipariş dönemi</option><option value="yil" ${D==='yil'?'selected':''}>Bütçe yılı ${Y} (12 ay)</option></select></label>
     <label>Kapsam: <select onchange="GD.scope=this.value;render()"><option value="musteri" ${GD.scope==='musteri'?'selected':''}>Müşteri bazında</option><option value="urun" ${GD.scope==='urun'?'selected':''}>Ürün bazında</option></select></label>
-    <label>Ay filtresi: <select onchange="if(this.value==='all'){GD.from=0;GD.to=11}else{GD.from=+this.value;GD.to=+this.value}render()"><option value="all" ${GD.from===0&&GD.to===11?'selected':''}>Tüm yıl</option>${labels.map((m,i)=>`<option value="${i}" ${GD.from===i&&GD.to===i?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
+    <label>Ay filtresi: <select onchange="if(this.value==='all'){GD.from=0;GD.to=${L1}}else{GD.from=+this.value;GD.to=+this.value}render()"><option value="all" ${GD.from===0&&GD.to===L1?'selected':''}>${D==='yil'?'Tüm yıl':'Tüm dönem'}</option>${labels.map((m,i)=>`<option value="${i}" ${GD.from===i&&GD.to===i?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
     <label>Başlangıç: <select onchange="GD.from=+this.value;if(GD.to<GD.from)GD.to=GD.from;render()">${labels.map((m,i)=>`<option value="${i}" ${i===GD.from?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
     <label>Bitiş: <select onchange="GD.to=+this.value;if(GD.from>GD.to)GD.from=GD.to;render()">${labels.map((m,i)=>`<option value="${i}" ${i===GD.to?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
     <label>Filtre: <select onchange="if(GD.scope==='musteri')GD.tc=this.value;else GD.tp=this.value;render()">${opts}</select></label>
-    <button class="pr" onclick="printGrafik()">PDF çıktı al</button></div></div>
+    <button class="pr" onclick="printGrafik()">PDF çıktı al</button></div>
+    <p class="hint" style="margin:0">${D==='yil'?'Sipariş: Bütçe Karşılaştırma için yüklenen 12 aylık sipariş dosyası.':D==='tum'?'Sipariş: geçmiş aylar için o ayı içeren en son yükleme (arşiv), sipariş döneminde güncel forecast. Fiili: parti/fiili girişleri.':'Sipariş: güncel '+N+' aylık sipariş/forecast. Fiili: parti/fiili girişleri.'} Bütçe ve revize bütçe, yüklendikleri aylarda görünür.</p></div>
   <div id="gdash">${gBody(rows,K)}</div>`}
 function printGrafik(){
-  const K=yearKeys();
-  $('#app').innerHTML=`<h2>Grafik raporu — ${new Date().toLocaleDateString('tr-TR')}</h2>`+gBody(gRows(),K);
+  const K=grKeys();
+  $('#app').innerHTML=`<h2>Grafik raporu — ${new Date().toLocaleDateString('tr-TR')}</h2>`+gBody(grRows(K),K);
   window.onafterprint=()=>{render();window.onafterprint=null};
   setTimeout(()=>print(),100)}
 let DC='all';
@@ -1041,7 +1059,7 @@ function genelKartlar(all){
     ${k('para','#f76b15',fmt(go[ci]),'Sipariş — '+esc(ay),'Bütçe: '+fmt(gb[ci]))}
     ${k('kamyon','#6e56cf',fmt(ga[ci]),'Fiili — '+esc(ay),'Gerçekleşme: '+pct(ga[ci],go[ci]))}
     ${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
-    ${k('hedef','#30a46c',pct(sum(go),sum(gb)),'Sipariş / Bütçe',N+' ay, bütçe: '+fmt(sum(gb)))}
+    ${(()=>{const x=mBO(go,gb);return k('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}
     ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}</div>`;
   const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
   const cs=S.customers.map((c,i)=>{const l=entries(c.id);return {c,i,o:sum(col(l,'o')),oa:col(l,'o')[ci]||0,a:col(l,'a')[ci]||0}});
@@ -1053,12 +1071,14 @@ function genelKartlar(all){
 // ── Modern görünüm: ekranların üstündeki özet kartları (yalnızca gösterim) ──
 const mK=(ic,c,v,l,alt)=>`<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV">${v}</div><div class="mkL">${l}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`;
 const mPct=(a,b)=>b?'%'+Math.round(a/b*100):'—';
+// Sipariş / bütçe oranı yalnızca bütçesi olan aylar üzerinden (bütçesiz aylar oranı şişirmesin)
+function mBO(o,b){let so=0,sb=0,n=0;b.forEach((v,i)=>{if(v>0){so+=o[i]||0;sb+=v;n++}});return {so,sb,n,p:mPct(so,sb)}}
 function mBar(ad,v,mx,renk,etiket){return `<div class="mbar"><span class="ad" title="${esc(ad)}">${esc(ad)}</span><span class="yol"><i style="width:${mx?Math.min(100,v/mx*100).toFixed(1):0}%;background:${renk}"></i></span><span class="dg">${etiket}</span></div>`}
 function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;return ci<0||ci>=N?0:ci}
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
-    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${mK('hedef','#30a46c',mPct(sum(o),sum(b)),'Sipariş / Bütçe','Bütçe: '+fmt(sum(b)))}${mK('aylik','#d6409f',mPct(sum(o),sum(rv)),'Sipariş / Revize','Revize: '+fmt(sum(rv)))}</div>`;
+    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mK('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mK('aylik','#d6409f',x.p,'Sipariş / Revize',x.n?'Revizeli '+x.n+' ay · revize '+fmt(x.sb):'Bu dönemde revize bütçe yok')})()}</div>`;
     const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})).filter(x=>x.o||x.a),mx=Math.max(1,...ps.map(x=>x.o));
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
     r+=`<div class="mdash"><div class="card mcard"><h3>Ürün bazında sipariş <small>${N} ay toplam (kutu)</small></h3>${[...ps].sort((x,y)=>y.o-x.o).slice(0,8).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o))).join('')||'<p class="hint">Sipariş verisi yok.</p>'}</div>
@@ -1070,7 +1090,7 @@ function ustKartlar(){try{
     return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş (bütçe karşılaştırma) — '+compareYear,kap)}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mPct(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mPct(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mPct(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
   if(T==='aylik'&&RMK){
     const rows=monthRowsK(RC,RMK),q0=rows.reduce((s,x)=>s+x.q0,0),q=rows.reduce((s,x)=>s+x.q,0),tt=rows.reduce((s,x)=>s+x.t,0),c=rows.reduce((s,x)=>s+(x.count||0),0),ay=esc(mkLabel(RMK));
-    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
+    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mK('hedef','#30a46c',bu?mPct(q0,bu):'—','Sipariş / Bütçe — '+ay,bu?'Bütçe: '+fq(bu)+' · Fiili / Bütçe: '+mPct(q,bu)+(rvv?' · Revize: '+fq(rvv):''):'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
   if(T==='forecast'&&S.fc){
     const ds=S.customers.map(c=>({c,d:(S.fc.drafts||{})[c.id]})),ok=ds.filter(x=>x.d&&(x.d.st==='onay'||x.d.st==='degisimyok')).length,bek=ds.filter(x=>x.d&&(x.d.st==='bekliyor'||x.d.st==='taslak')).length;
     let o=0,n=0,ch=0;ds.forEach(x=>{if(x.d&&x.d.items){const s=fcStats(x.c.id);o+=s.o;n+=s.n;ch+=s.ch}});
