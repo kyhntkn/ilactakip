@@ -189,6 +189,7 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 .mbar .ad{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mbar .yol{height:9px;border-radius:6px;background:var(--th);overflow:hidden}.mbar .yol i{display:block;height:100%;border-radius:6px}
 .mbar .dg{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.mlink{border:0!important;background:transparent!important;color:var(--acc)!important;padding:6px 0!important;font-size:13px;font-weight:600;cursor:pointer}.mnot{color:var(--mut2);font-size:12px;margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px}
 .mcard h3{display:flex;justify-content:space-between;align-items:baseline}.mcard h3 small{font-weight:400;color:var(--mut);font-size:12px}
 }
 #sayfaBaslik{display:none}
@@ -1063,10 +1064,11 @@ function genelKartlar(all){
     ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}</div>`;
   const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
   const cs=S.customers.map((c,i)=>{const l=entries(c.id);return {c,i,o:sum(col(l,'o')),oa:col(l,'o')[ci]||0,a:col(l,'a')[ci]||0}});
-  const mx=Math.max(1,...cs.map(x=>x.o)),top=[...cs].sort((a,b)=>b.o-a.o).slice(0,10);
-  const gr=[...cs].filter(x=>x.oa||x.a).sort((a,b)=>b.oa-a.oa).slice(0,10);
-  r+=`<div class="mdash"><div class="card mcard"><h3>Müşteri bazında sipariş <small>${N} ay toplam (kutu)</small></h3>${top.map(x=>`<div class="mbar"><span class="ad" title="${esc(x.c.name)}">${esc(x.c.name)}</span><span class="yol"><i style="width:${(x.o/mx*100).toFixed(1)}%;background:${RENK[x.i%RENK.length]}"></i></span><span class="dg">${fmt(x.o)}</span></div>`).join('')||'<p class="hint">Sipariş verisi yok.</p>'}</div>
-    <div class="card mcard"><h3>${esc(ay)} gerçekleşme <small>fiili / sipariş</small></h3>${gr.map(x=>{const p=x.oa?Math.min(100,x.a/x.oa*100):(x.a?100:0);return `<div class="mbar"><span class="ad" title="${esc(x.c.name)}">${esc(x.c.name)}</span><span class="yol"><i style="width:${p.toFixed(1)}%;background:${p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15'}"></i></span><span class="dg">${x.oa?Math.round(x.a/x.oa*100)+'%':'—'}</span></div>`}).join('')||'<p class="hint">Bu ay için sipariş veya fiili yok.</p>'}</div></div>`;
+  const mx=Math.max(1,...cs.map(x=>x.o)),sif=cs.filter(x=>!x.o).length;
+  const top=[...cs].sort((a,b)=>b.o-a.o).map(x=>mBar(x.c.name,x.o,mx,RENK[x.i%RENK.length],fmt(x.o)));
+  const gs=[...cs].filter(x=>x.oa||x.a).sort((a,b)=>b.oa-a.oa),gr=gs.map(x=>{const p=x.oa?Math.min(100,x.a/x.oa*100):(x.a?100:0);return mBar(x.c.name,p,100,p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15',x.oa?'%'+Math.round(x.a/x.oa*100):'—')});
+  r+=`<div class="mdash"><div class="card mcard"><h3>En çok sipariş veren müşteriler <small>${mBasl('gm',top.length,10)} · ${N} ay toplam (kutu)</small></h3>${mList('gm',top,10,'Sipariş verisi yok.',`Toplam ${cs.length} müşteri${sif?` · ${sif} müşterinin ${N} ayda siparişi yok`:''}`)}</div>
+    <div class="card mcard"><h3>${esc(ay)} gerçekleşme <small>${mBasl('gg',gs.length,10)} · fiili / sipariş</small></h3>${mList('gg',gr,10,'Bu ay için sipariş veya fiili yok.',`Bu ay siparişi veya fiilisi olan ${gs.length} müşteri`)}</div></div>`;
   return r}
 // ── Modern görünüm: ekranların üstündeki özet kartları (yalnızca gösterim) ──
 const mK=(ic,c,v,l,alt)=>`<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV">${v}</div><div class="mkL">${l}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`;
@@ -1074,15 +1076,22 @@ const mPct=(a,b)=>b?'%'+Math.round(a/b*100):'—';
 // Sipariş / bütçe oranı yalnızca bütçesi olan aylar üzerinden (bütçesiz aylar oranı şişirmesin)
 function mBO(o,b){let so=0,sb=0,n=0;b.forEach((v,i)=>{if(v>0){so+=o[i]||0;sb+=v;n++}});return {so,sb,n,p:mPct(so,sb)}}
 function mBar(ad,v,mx,renk,etiket){return `<div class="mbar"><span class="ad" title="${esc(ad)}">${esc(ad)}</span><span class="yol"><i style="width:${mx?Math.min(100,v/mx*100).toFixed(1):0}%;background:${renk}"></i></span><span class="dg">${etiket}</span></div>`}
+let MBAR={};
+// Çubuk listesi: ilk "lim" kalem, istenirse tümü; altında kapsam notu
+function mList(id,rows,lim,bos,not){const all=!!MBAR[id],h=(all?rows:rows.slice(0,lim)).join('');
+  return (h||`<p class="hint">${bos}</p>`)+(rows.length>lim?`<button class="mlink" onclick="MBAR['${id}']=!MBAR['${id}'];render()">${all?'▴ Daha az göster':'▾ Tümünü göster ('+rows.length+')'}</button>`:'')+(not?`<div class="mnot">${not}</div>`:'')}
+const mBasl=(id,n,lim)=>MBAR[id]||n<=lim?'tümü':'ilk '+lim;
 function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;return ci<0||ci>=N?0:ci}
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
     let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mK('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mK('aylik','#d6409f',x.p,'Sipariş / Revize',x.n?'Revizeli '+x.n+' ay · revize '+fmt(x.sb):'Bu dönemde revize bütçe yok')})()}</div>`;
-    const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})).filter(x=>x.o||x.a),mx=Math.max(1,...ps.map(x=>x.o));
+    const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})),mx=Math.max(1,...ps.map(x=>x.o)),sif=ps.filter(x=>!x.o).length;
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
-    r+=`<div class="mdash"><div class="card mcard"><h3>Ürün bazında sipariş <small>${N} ay toplam (kutu)</small></h3>${[...ps].sort((x,y)=>y.o-x.o).slice(0,8).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o))).join('')||'<p class="hint">Sipariş verisi yok.</p>'}</div>
-      <div class="card mcard"><h3>${ay} gerçekleşme <small>fiili / sipariş</small></h3>${ps.filter(x=>x.oa||x.a).sort((x,y)=>y.oa-x.oa).slice(0,8).map(x=>{const p=x.oa?x.a/x.oa*100:(x.a?100:0);return mBar(x.ad,p,100,p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15',x.oa?'%'+Math.round(p):'—')}).join('')||'<p class="hint">Bu ay için sipariş veya fiili yok.</p>'}</div></div>`;
+    const urows=[...ps].sort((x,y)=>y.o-x.o).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o)));
+    const gs=ps.filter(x=>x.oa||x.a).sort((x,y)=>y.oa-x.oa),grows=gs.map(x=>{const p=x.oa?x.a/x.oa*100:(x.a?100:0);return mBar(x.ad,p,100,p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15',x.oa?'%'+Math.round(p):'—')});
+    r+=`<div class="mdash"><div class="card mcard"><h3>En çok sipariş alan ürünler <small>${mBasl('mu',urows.length,8)} · ${N} ay toplam (kutu)</small></h3>${mList('mu',urows,8,'Sipariş verisi yok.',`Toplam ${ps.length} ürün${sif?` · ${sif} ürünün ${N} ayda siparişi yok`:''}`)}</div>
+      <div class="card mcard"><h3>${ay} gerçekleşme <small>${mBasl('mg',gs.length,8)} · fiili / sipariş</small></h3>${mList('mg',grows,8,'Bu ay için sipariş veya fiili yok.',`Bu ay siparişi veya fiilisi olan ${gs.length} ürün`)}</div></div>`;
     return r}
   if(T==='karsi'&&compareYear){
     const l=annualCompare(entries(cur||'all'),compareYear),t=f=>l.reduce((s,e)=>s+sum(e[f]||[]),0);
@@ -1231,7 +1240,7 @@ function vKarsi(){
   Object.values(S.budget||{}).forEach(arr=>(arr||[]).forEach(it=>Object.keys(it.v||{}).forEach(k=>{const y=+k.slice(0,4);if(y)years.add(y)})));
   const l=annualCompare(entries(cur),compareYear);
   const budgetYears=[...new Set([...years,compareYear,new Date().getFullYear()])].sort((a,b)=>a-b);
-  return `<div class="card noprint"><h3>Bütçe / Revize Bütçe Excel yükleme</h3><p class="hint">Bu alana yüklenen bütçe ve revize bütçe, Bütçe Karşılaştırma sekmesinde ve müşteri sayfasındaki Özet tablosunda görünür. Her dosya seçilen yılın <b>Ocak–Aralık 12 aylık</b> verisi olarak kaydedilir; 15 aylık müşteri sipariş verisini ve diğer sekmelerin dönemini değiştirmez. Malzeme kodları Ürün / Parti Tanımı ile eşleştirilir.</p><div class="row"><label>Veri türü: <select id="utype"><option value="budget">Bütçe</option><option value="revize">Revize Bütçe</option></select></label><label>Yıl: <select id="sy">${budgetYears.map(y=>`<option value="${y}" ${y===compareYear?'selected':''}>${y}</option>`).join('')}</select></label><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Bütçe Excel'ini yükle</button></div><p class="hint">Excel'de Malzeme Kodu, ürün adı ve Ocak–Aralık aylarına ait 12 sütun bulunmalıdır.</p></div>`+`<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}</div><h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+cmp(l,compareYear);}
+  return `<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}</div><h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+cmp(l,compareYear);}
 function cmp(l,year){
   year=year||(S.start?S.start.y:new Date().getFullYear());
   let r=`<div class="card"><h3>${year} yılı — ilaç bazında Sipariş – Fiili – Bütçe – Revize farkı</h3><table class="cmpt">${annualHead('<th class="l">Müşteri</th><th class="l">İlaç</th><th class="l">Kod</th><th class="l">Tür</th>')}`;
@@ -1264,7 +1273,16 @@ function vYukle(){
   <select id="sy">${Array.from({length:9},(_,i)=>new Date().getFullYear()-3+i).map(y=>`<option value="${y}" ${(S.start?S.start.y:new Date().getFullYear())===y?'selected':''}>${y}</option>`).join('')}</select>
   <span class="hint">Ay başlıkları dosyada yoksa seçilen ay/yıl kullanılır.</span></div>
   <input type="hidden" id="utype" value="orders">
-  <div class="row"><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Sipariş Excel'ini yükle</button></div></div>`;}
+  <div class="row"><input type="file" id="ufile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="upload()">Sipariş Excel'ini yükle</button></div></div>`+butceYukleKart();}
+function butceYukle(){const f=$('#butFile')&&$('#butFile').files[0];if(!f)return alert('Önce bütçe / revize bütçe Excel dosyasını seçin.');upload({type:$('#butType').value,file:f,by:+$('#butYil').value})}
+function butceYukleKart(){
+  const ys=new Set();const y0=new Date().getFullYear();for(let y=y0-2;y<=y0+3;y++)ys.add(y);if(S.start){ys.add(S.start.y);ys.add(S.start.y+1)}
+  [S.budget,S.revize].forEach(src=>Object.values(src||{}).forEach(arr=>(arr||[]).forEach(it=>Object.keys(it.v||{}).forEach(k=>{const y=+k.slice(0,4);if(y)ys.add(y)}))));
+  const sel=compareYear||(S.start?S.start.y:y0);
+  return `<div class="card noprint"><h3>Excel yükle — bütçe / revize bütçe</h3><p class="hint">Yüklenen bütçe ve revize bütçe; Bütçe Karşılaştırma, Grafik, müşteri sayfasındaki Özet tablosu ve özet kartlarında görünür. Her dosya seçilen yılın <b>Ocak–Aralık 12 aylık</b> verisi olarak kaydedilir; 15 aylık müşteri sipariş verisini ve diğer ekranların dönemini değiştirmez. Malzeme kodları Ürün / Parti Tanımı ile eşleştirilir. Aynı türde yeni dosya yüklenince o türün mevcut verisi bu dosyayla değiştirilir.</p>
+  <div class="row"><label>Veri türü: <select id="butType"><option value="budget">Bütçe</option><option value="revize">Revize Bütçe</option></select></label><label>Yıl: <select id="butYil">${[...ys].sort((a,b)=>a-b).map(y=>`<option value="${y}" ${y===sel?'selected':''}>${y}</option>`).join('')}</select></label>
+  <input type="file" id="butFile" accept=".xlsx,.xls,.csv"><button class="pr" onclick="butceYukle()">Bütçe Excel'ini yükle</button></div>
+  <p class="hint">Excel'de Malzeme Kodu, ürün adı ve Ocak–Aralık aylarına ait 12 sütun bulunmalıdır.</p></div>`}
 
 function upload(o){o=o||{};
   const f=o.file||($('#ufile')&&$('#ufile').files[0]);if(!f)return alert('Dosya seçin');
@@ -1297,7 +1315,7 @@ function upload(o){o=o||{};
     }
     if((ni<0&&ki<0)||!mi.length)return alert('Sütunlar anlaşılamadı. Beklenen: [Müşteri], İlaç/Ürün adı, Malzeme/Ürün kodu ve ay sütunları (başlıkta tarih veya ay adı).');
     if(bud&&ki<0)return alert('Bütçe dosyasında Malzeme Kodu sütunu bulunamadı.');
-    const pick=bud?{y:+$('#sy').value,m:0}:(kd?{y:kd[0].y,m:kd[0].m}:{m:o.sm!=null?o.sm:+$('#sm').value,y:o.sy!=null?o.sy:+$('#sy').value});
+    const pick=bud?{y:o.by!=null?o.by:+$('#sy').value,m:0}:(kd?{y:kd[0].y,m:kd[0].m}:{m:o.sm!=null?o.sm:+$('#sm').value,y:o.sy!=null?o.sy:+$('#sy').value});
     // Bütçe verisi her zaman seçilen yılın Ocak-Aralık aylarına yazılır; sipariş döneminden bağımsızdır.
     if(bud&&mi.length<12)return alert('Bütçe dosyasında Ocak-Aralık için 12 aylık sütun bulunamadı.');
     if(bud&&kd){
