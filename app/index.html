@@ -194,7 +194,7 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 #sayfaBaslik{display:none}
 @media print{[data-gorunum=modern] header,[data-gorunum=modern] #modeBar,[data-gorunum=modern] main{margin-left:0!important}.mkpis,.mdash{display:none!important}}
 </style>
-<script>(function(){try{var g=localStorage.getItem("gorunum");if(g)document.documentElement.dataset.gorunum=g;if(localStorage.getItem("menuDar")==="1")document.documentElement.dataset.menu="dar"}catch(e){}})();(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
+<script>(function(){try{var g=localStorage.getItem("gorunum");document.documentElement.dataset.gorunum=g||"modern";if(localStorage.getItem("menuDar")==="1")document.documentElement.dataset.menu="dar"}catch(e){}})();(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
 <header><span id="sirketMarka"></span><span id="sayfaBaslik"></span><span class="ttl">Sipariş Takip Sistemi <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><select id="gorSel" title="Görünüm" onchange="setGor(this.value)"><option value="klasik">▤ Klasik görünüm</option><option value="modern">◧ Modern görünüm</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
 <div id="modeBar" class="noprint"></div><nav id="tabs"></nav><main id="app"></main><div id="roToast"></div>
 <script>
@@ -301,7 +301,7 @@ function setTema(v){try{localStorage.setItem('tema',v)}catch(e){}temaApply()}
 if(TMQ){if(TMQ.addEventListener)TMQ.addEventListener('change',temaApply);else if(TMQ.addListener)TMQ.addListener(temaApply)}
 temaApply();
 // ── Görünüm: Klasik / Modern (yalnızca ekran düzeni; her bilgisayarda ayrı saklanır) ──
-const VARS_GOR='klasik';
+const VARS_GOR='modern';
 function gorGet(){try{return localStorage.getItem('gorunum')||VARS_GOR}catch(e){return VARS_GOR}}
 const MODERN=()=>gorGet()==='modern';
 function gorApply(){document.documentElement.dataset.gorunum=gorGet();const s=document.getElementById('gorSel');if(s)s.value=gorGet()}
