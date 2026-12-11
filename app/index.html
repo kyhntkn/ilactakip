@@ -1061,7 +1061,7 @@ function genelKartlar(all){
     ${k('kamyon','#6e56cf',fmt(ga[ci]),'Fiili — '+esc(ay),'Gerçekleşme: '+pct(ga[ci],go[ci]))}
     ${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
     ${(()=>{const x=mBO(go,gb);return k('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}
-    ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}</div>`;
+    ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}${gecmisKart(S.customers.map(c=>c.id))}</div>`;
   const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
   const cs=S.customers.map((c,i)=>{const l=entries(c.id);return {c,i,o:sum(col(l,'o')),oa:col(l,'o')[ci]||0,a:col(l,'a')[ci]||0}});
   const mx=Math.max(1,...cs.map(x=>x.o)),sif=cs.filter(x=>!x.o).length;
@@ -1082,10 +1082,19 @@ function mList(id,rows,lim,bos,not){const all=!!MBAR[id],h=(all?rows:rows.slice(
   return (h||`<p class="hint">${bos}</p>`)+(rows.length>lim?`<button class="mlink" onclick="MBAR['${id}']=!MBAR['${id}'];render()">${all?'▴ Daha az göster':'▾ Tümünü göster ('+rows.length+')'}</button>`:'')+(not?`<div class="mnot">${not}</div>`:'')}
 const mBasl=(id,n,lim)=>MBAR[id]||n<=lim?'tümü':'ilk '+lim;
 function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;return ci<0||ci>=N?0:ci}
+// Güncel forecast (15 ay) ile geçmiş 15 ayın siparişi: aylık ortalamalar üzerinden % değişim
+function gecmisKart(cids){
+  if(!S.start)return '';const st=S.start.y*12+S.start.m,pk=[];for(let t=N;t>=1;t--){const x=st-t;pk.push(Math.floor(x/12)+'-'+(x%12))}
+  let fc=0,ge=0;const ayV=new Set();
+  cids.forEach(c=>{entries(c).forEach(e=>{fc+=sum(e.o);const k=nc(e.k)||e.k;pk.forEach(mk=>{const v=grOrd(c,k,mk);if(v){ge+=v;ayV.add(mk)}})})});
+  const n=ayV.size;if(!n)return mK('degisim','#12a594','—','Forecast / Geçmiş '+N+' ay','Geçmiş aylara ait sipariş yüklemesi yok');
+  const ortG=ge/n,ortF=fc/N,d=(ortF-ortG)/ortG*100,ilk=tlLabels([pk.find(k=>ayV.has(k))])[0],son=tlLabels([[...pk].reverse().find(k=>ayV.has(k))])[0];
+  return mK('degisim','#12a594',(d>=0?'+':'')+'%'+d.toFixed(1).replace('.',','),'Forecast / Geçmiş '+N+' ay',
+    'Aylık ort. '+fmt(Math.round(ortG))+' → '+fmt(Math.round(ortF))+' · geçmiş '+n+' ay ('+ilk+(n>1?'–'+son:'')+')')}
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
-    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mK('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mK('aylik','#d6409f',x.p,'Sipariş / Revize',x.n?'Revizeli '+x.n+' ay · revize '+fmt(x.sb):'Bu dönemde revize bütçe yok')})()}</div>`;
+    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mK('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mK('aylik','#d6409f',x.p,'Sipariş / Revize',x.n?'Revizeli '+x.n+' ay · revize '+fmt(x.sb):'Bu dönemde revize bütçe yok')})()}${gecmisKart([cur])}</div>`;
     const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})),mx=Math.max(1,...ps.map(x=>x.o)),sif=ps.filter(x=>!x.o).length;
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
     const urows=[...ps].sort((x,y)=>y.o-x.o).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o)));
