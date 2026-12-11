@@ -29,6 +29,7 @@ header .hbtn{background:var(--hb);color:var(--hbt);font-weight:600;border:0;bord
 header .hr{display:flex;gap:8px;align-items:center}
 header select#temaSel{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);font-size:13px;padding:5px 8px}
 header select#temaSel option{color:var(--tx);background:var(--card)}
+header select#gorSel{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);font-size:13px;padding:5px 8px}header select#gorSel option{color:var(--tx);background:var(--card)}
 nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
 nav button{white-space:nowrap;padding:7px 14px;border-radius:6px}
 nav#tabs{position:relative}
@@ -125,9 +126,76 @@ body.kilitli #app,body.kilitli nav,body.kilitli #modeBar,body.kilitli #sv,body.k
 @media print{.skbas{color:#333;border-color:#12355b}.skbas .skad{color:#000}.skbas img{max-height:48px}}
 #roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2630;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}
 @media print{body.ro *{display:none!important}}
+/* ══ Modern görünüm (yalnızca ekran; işleyişi değiştirmez) ══ */
+@media screen{
+html[data-gorunum=modern]{--bg:#f2f4f8;--bd:#e4e8ee;--bd2:#eceff3;--th:#f6f8fb;--tot:#f2f5f9;--kpi:#fff;--sb:236px;--kg:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06)}
+html[data-gorunum=modern][data-theme=dark]{--bg:#0c131b;--card:#141d27;--bd:#232f3c;--bd2:#202b37;--th:#18232f;--tot:#18232f;--kpi:#141d27;--kg:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25)}
+html[data-gorunum=modern][data-menu=dar]{--sb:72px}
+[data-gorunum=modern] body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,Arial}
+[data-gorunum=modern] header,[data-gorunum=modern] #modeBar,[data-gorunum=modern] main{margin-left:var(--sb);transition:margin-left .15s}
+[data-gorunum=modern] header{background:var(--card);color:var(--tx);border-bottom:1px solid var(--bd);padding:12px 22px;font-size:20px}
+[data-gorunum=modern] header .ttl,[data-gorunum=modern] #sirketMarka{display:none}
+[data-gorunum=modern] #sayfaBaslik{display:inline;font-weight:700;letter-spacing:-.2px}
+[data-gorunum=modern] header .hbtn2,[data-gorunum=modern] header select#temaSel,[data-gorunum=modern] header select#gorSel{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px}
+[data-gorunum=modern] header .hbtn{background:var(--pri);color:#fff;border-radius:10px;font-size:14px;padding:8px 16px}
+[data-gorunum=modern] header select#temaSel,[data-gorunum=modern] header select#gorSel,[data-gorunum=modern] header .hbtn2{font-size:13px}
+[data-gorunum=modern] header .kul{color:var(--mut)}
+[data-gorunum=modern] .sv{color:var(--mut)}
+[data-gorunum=modern] main{padding:20px 22px}
+[data-gorunum=modern] .card{border:1px solid var(--bd);border-radius:16px;box-shadow:var(--kg);padding:18px 20px;margin-bottom:18px}
+[data-gorunum=modern] h3{font-size:16px;font-weight:650;margin-bottom:12px}
+[data-gorunum=modern] button,[data-gorunum=modern] select,[data-gorunum=modern] input[type=text]{border-radius:10px}
+[data-gorunum=modern] #app th{background:var(--th);color:var(--mut);font-weight:600}
+[data-gorunum=modern] #app tr.t td{background:var(--tot)}
+[data-gorunum=modern] #app tr:first-child>:first-child{border-top-left-radius:8px}[data-gorunum=modern] #app tr:first-child>:last-child{border-top-right-radius:8px}
+[data-gorunum=modern] #modeBar{border-radius:0}
+[data-gorunum=modern] .kpi{border:1px solid var(--bd);box-shadow:var(--kg);border-radius:14px}
+/* sol menü */
+[data-gorunum=modern] nav#tabs{position:fixed;left:0;top:0;bottom:0;width:var(--sb);display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:14px 10px 10px;border-right:1px solid var(--bd);border-bottom:0;z-index:70;background:var(--card);overflow:hidden;transition:width .15s}
+.sbMarka{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;min-height:52px}
+.sbLogo{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2f6db3,#12355b);color:#fff;font-weight:700;font-size:15px;overflow:hidden}
+.sbLogo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.sbMarka.resimli{flex-direction:column;align-items:flex-start;gap:6px}.sbMarka.resimli .sbAd{width:100%;padding-left:2px}[data-menu=dar] .sbMarka.resimli{align-items:center}
+.sbLogo.resim{flex:0 0 auto;width:auto;max-width:200px;height:auto;background:#fff;border:1px solid var(--bd);padding:3px 6px}.sbLogo.resim img{width:auto;max-width:100%;height:36px}
+[data-menu=dar] .sbLogo.resim{max-width:48px;padding:2px}
+.sbAd{display:flex;flex-direction:column;line-height:1.15;min-width:0}.sbAd b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbAd small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbList{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -4px;padding:0 4px}
+.sbGrp{font-size:11px;font-weight:700;color:var(--mut2);text-transform:uppercase;letter-spacing:.6px;padding:12px 10px 4px;white-space:nowrap}
+nav#tabs .sbI{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--tx);padding:8px 10px;border-radius:10px;text-align:left;font-size:14px;margin:1px 0;white-space:nowrap}
+nav#tabs .sbI:hover{background:var(--th)}
+nav#tabs .sbI.on{background:var(--pri);color:#fff;font-weight:600}
+html[data-theme=dark] nav#tabs .sbI.on{background:#2f6db3}
+.sbI svg{flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sbL{flex:1;overflow:hidden;text-overflow:ellipsis}
+.sbN{font-size:11px;font-weight:600;background:var(--th);color:var(--mut);border-radius:9px;padding:1px 8px}.sbI.on .sbN{background:rgba(255,255,255,.22);color:#fff}
+.sbSub{display:flex;flex-direction:column;margin:2px 0 6px 20px;padding-left:10px;border-left:2px solid var(--bd);max-height:280px;overflow:auto}
+nav#tabs .sbSub button{border:0;background:transparent;text-align:left;padding:5px 8px;border-radius:8px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav#tabs .sbSub button:hover{background:var(--th)}nav#tabs .sbSub button.on{color:var(--acc);font-weight:700;background:var(--th)}
+.sbAlt{display:flex;gap:8px;padding:10px 4px 2px;border-top:1px solid var(--bd)}
+nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--mut)}
+.sbAlt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-menu=dar] .sbAd,[data-menu=dar] .sbL,[data-menu=dar] .sbN,[data-menu=dar] .sbGrp,[data-menu=dar] .sbSub{display:none!important}
+[data-menu=dar] nav#tabs .sbI{justify-content:center;padding:10px 0}[data-menu=dar] .sbMarka{justify-content:center;padding-left:0;padding-right:0}
+[data-menu=dar] .sbAlt{flex-direction:column;align-items:center}
+/* genel bakış kartları */
+.mkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:18px}
+.mkpi{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--kg);padding:16px 18px}
+.mkpi:after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:var(--kc);opacity:.08}
+.mkIc{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--kc);color:#fff;box-shadow:0 4px 10px -2px var(--kc)}
+.mkIc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mkV{font-size:26px;font-weight:750;margin-top:12px;letter-spacing:-.5px}.mkL{color:var(--mut);font-size:13px}.mkS{color:var(--mut2);font-size:12px;margin-top:2px}
+.mdash{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1000px){.mdash{grid-template-columns:1fr}}
+.mbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 92px;align-items:center;gap:12px;padding:6px 0;font-size:13px}
+.mbar .ad{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar .yol{height:9px;border-radius:6px;background:var(--th);overflow:hidden}.mbar .yol i{display:block;height:100%;border-radius:6px}
+.mbar .dg{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.mcard h3{display:flex;justify-content:space-between;align-items:baseline}.mcard h3 small{font-weight:400;color:var(--mut);font-size:12px}
+}
+#sayfaBaslik{display:none}
+@media print{[data-gorunum=modern] header,[data-gorunum=modern] #modeBar,[data-gorunum=modern] main{margin-left:0!important}.mkpis,.mdash{display:none!important}}
 </style>
-<script>(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
-<header><span id="sirketMarka"></span><span class="ttl">Sipariş Takip Sistemi <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
+<script>(function(){try{var g=localStorage.getItem("gorunum");document.documentElement.dataset.gorunum=g||"modern";if(localStorage.getItem("menuDar")==="1")document.documentElement.dataset.menu="dar"}catch(e){}})();(function(){var t="system";try{t=localStorage.getItem("tema")||"system"}catch(e){}var d=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"})()</script></head><body>
+<header><span id="sirketMarka"></span><span id="sayfaBaslik"></span><span class="ttl">Sipariş Takip Sistemi <span class="x" style="font-weight:400;font-size:13px;opacity:.85">— sipariş / bütçe / fiili karşılaştırma</span></span><span id="sv" class="sv noprint"></span><span class="hr noprint"><span id="kulChip" style="display:flex;gap:6px;align-items:center"></span><select id="temaSel" title="Tema" onchange="setTema(this.value)"><option value="system">🖥 Sistem teması</option><option value="light">☀ Açık tema</option><option value="dark">🌙 Koyu tema</option></select><select id="gorSel" title="Görünüm" onchange="setGor(this.value)"><option value="klasik">▤ Klasik görünüm</option><option value="modern">◧ Modern görünüm</option></select><button class="hbtn" id="rfBtn" onclick="refresh()">⟳ Kaydet ve Yenile</button></span></header>
 <div id="modeBar" class="noprint"></div><nav id="tabs"></nav><main id="app"></main><div id="roToast"></div>
 <script>
 // Tarayıcı sürümü kapatıldı: veriler şifreli saklanır ve giriş gerekir; yalnızca masaüstü uygulaması çalışır.
@@ -232,6 +300,15 @@ function temaApply(){const t=temaGet(),d=t==='dark'||(t==='system'&&!!TMQ&&TMQ.m
 function setTema(v){try{localStorage.setItem('tema',v)}catch(e){}temaApply()}
 if(TMQ){if(TMQ.addEventListener)TMQ.addEventListener('change',temaApply);else if(TMQ.addListener)TMQ.addListener(temaApply)}
 temaApply();
+// ── Görünüm: Klasik / Modern (yalnızca ekran düzeni; her bilgisayarda ayrı saklanır) ──
+const VARS_GOR='modern';
+function gorGet(){try{return localStorage.getItem('gorunum')||VARS_GOR}catch(e){return VARS_GOR}}
+const MODERN=()=>gorGet()==='modern';
+function gorApply(){document.documentElement.dataset.gorunum=gorGet();const s=document.getElementById('gorSel');if(s)s.value=gorGet()}
+function setGor(v){try{localStorage.setItem('gorunum',v)}catch(e){}gorApply();MENU=false;render()}
+function menuDarToggle(){const d=document.documentElement.dataset.menu==='dar';try{localStorage.setItem('menuDar',d?'0':'1')}catch(e){}if(d)delete document.documentElement.dataset.menu;else document.documentElement.dataset.menu='dar';render()}
+function temaToggle(){setTema(document.documentElement.dataset.theme==='dark'?'light':'dark');if(MODERN())tabs()}
+gorApply();
 // ── Tablolarda klavye ile gezinme ve aktif hücre vurgusu ──
 // Tab / Shift+Tab: sağa / sola (satır sonunda alt satıra geçer) · Enter / Shift+Enter: aşağı / yukarı
 // Ok tuşları: her yöne (yazı alanında imleç baştaysa/sondaysa sola/sağa geçer) · Esc: tablodan çık
@@ -909,8 +986,96 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MENU)closeMenu()});
 function tabs(){
   const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['sirket','Şirket Bilgileri'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!(RO&&RO_TABS.includes(x[0]))&&(ADMIN||!ADM_TABS.includes(x[0])));
   const curLabel=((t.find(x=>x[0]===T)||['',''])[1])+(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)?' — '+esc(cname(cur)):'');
+  const sb=document.getElementById('sayfaBaslik');if(sb)sb.innerHTML=curLabel;
+  if(MODERN()){$('#tabs').innerHTML=sideMenu(t);return}
   $('#tabs').innerHTML=`<button class="hamb" onclick="toggleMenu(event)" aria-label="Menü">☰ Menü</button><span class="curtab">${curLabel}</span><div id="menuPanel" class="${MENU?'open':''}">${t.map(([k,l])=>k==='musteri'?menuCustGroup(l):`<button class="${T===k?'on':''}" onclick="T='${k}';MENU=false;render()">${l}</button>`).join('')}</div>`;}
 
+// ── Modern görünüm: sol menü ve simgeler ──
+const IC={
+ genel:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ musteri:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .8 3.2 2.5 3.5 5.2"/>',
+ karsi:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+ aylik:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+ grafik:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+ degisim:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ arsiv:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+ yukle:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+ forecast:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
+ manuel:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/>',
+ tanim:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5 1.6 0 3 .4 4.2 1.2M18 14v6M15 17h6"/>',
+ urun:'<path d="m12 2.5 8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2z"/><path d="M3.5 7.2 12 12l8.5-4.8M12 12v9.5"/>',
+ sil:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10.5v6M14 10.5v6"/>',
+ rapor:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+ sirket:'<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M2 21h20M8 8h3M8 12h3M8 16h3"/>',
+ kullanicilar:'<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+ islemler:'<rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9zM9 11h6M9 15h6"/>',
+ ay:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.8 6.8 0 0 0 20 14.5z"/>',
+ gunes:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ daralt:'<path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/>',genis:'<path d="m13 7 5 5-5 5M6 7l5 5-5 5"/>',
+ para:'<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 10v4M17.5 10v4"/>',kamyon:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+ hedef:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]||IC.genel}</svg>`;
+function sideMenu(t){
+  const L=Object.fromEntries(t),ok=k=>k in L,dar=document.documentElement.dataset.menu==='dar';
+  const fcBek=S.fc&&S.fc.drafts?Object.values(S.fc.drafts).filter(d=>d&&(d.st==='bekliyor'||d.st==='taslak')).length:0;
+  const urunN=Object.values(S.products||{}).reduce((a,l)=>a+(l||[]).length,0);
+  const say={musteri:S.customers.length,urun:urunN,forecast:fcBek};
+  const it=k=>{if(!ok(k))return '';const n=say[k];
+    const btn=`<button class="sbI ${T===k?'on':''}" title="${esc(L[k])}" onclick="${k==='musteri'?'openCustMenu(event)':`T='${k}';render()`}">${svgI(k)}<span class="sbL">${esc(L[k])}</span>${n?`<span class="sbN">${n}</span>`:''}</button>`;
+    if(k!=='musteri'||!MSUB)return btn;
+    return btn+`<div class="sbSub">${S.customers.length?S.customers.map(c=>`<button class="${cur===c.id&&T==='musteri'?'on':''}" title="${esc(c.name)}" onclick="pickCust('${c.id}')">${esc(c.name)}</button>`).join(''):'<span class="hint" style="padding:4px 8px">Henüz müşteri yok.</span>'}</div>`};
+  const grp=(ad,ks)=>{const h=ks.map(it).join('');return h?`<div class="sbGrp">${ad}</div>${h}`:''};
+  const sk=SIRKET||{},bas=(sk.ad||'Sipariş Takip').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  return `<div class="sbMarka${sk.logo?' resimli':''}"><span class="sbLogo${sk.logo?' resim':''}">${sk.logo?`<img src="${esc(sk.logo)}" alt="">`:esc(bas)}</span><span class="sbAd"><b>${esc(sk.ad||'Sipariş Takip')}</b><small>Sipariş Takip Sistemi</small></span></div>
+  <div class="sbList">${grp('Raporlar',['genel','musteri','karsi','aylik','grafik','degisim','arsiv'])}${grp('Veri girişi',['yukle','forecast','manuel'])}${grp('Tanımlar',['tanim','urun'])}${grp('Yönetim',['sil','rapor','sirket','kullanicilar','islemler'])}</div>
+  <div class="sbAlt"><button title="Açık / koyu tema" onclick="temaToggle()">${svgI(document.documentElement.dataset.theme==='dark'?'gunes':'ay')}</button><button title="${dar?'Menüyü genişlet':'Menüyü daralt'}" onclick="menuDarToggle()">${svgI(dar?'genis':'daralt')}</button></div>`}
+// ── Modern görünüm: genel bakış kartları ──
+function genelKartlar(all){
+  const go=col(all,'o'),ga=col(all,'a'),gb=col(all,'b'),now=new Date();
+  let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;if(ci<0||ci>=N)ci=0;
+  const ay=M()[ci],urunN=Object.values(S.products||{}).reduce((a,l)=>a+(l||[]).length,0);
+  const fcBek=S.fc&&S.fc.drafts?Object.values(S.fc.drafts).filter(d=>d&&(d.st==='bekliyor'||d.st==='taslak')).length:0;
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const k=(ic,c,v,l,alt)=>`<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV">${v}</div><div class="mkL">${l}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`;
+  let r=`<div class="mkpis">${k('musteri','#e5484d',fmt(S.customers.length),'Müşteri',fmt(urunN)+' ürün tanımlı')}
+    ${k('para','#f76b15',fmt(go[ci]),'Sipariş — '+esc(ay),'Bütçe: '+fmt(gb[ci]))}
+    ${k('kamyon','#6e56cf',fmt(ga[ci]),'Fiili — '+esc(ay),'Gerçekleşme: '+pct(ga[ci],go[ci]))}
+    ${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
+    ${k('hedef','#30a46c',pct(sum(go),sum(gb)),'Sipariş / Bütçe',N+' ay, bütçe: '+fmt(sum(gb)))}
+    ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}</div>`;
+  const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
+  const cs=S.customers.map((c,i)=>{const l=entries(c.id);return {c,i,o:sum(col(l,'o')),oa:col(l,'o')[ci]||0,a:col(l,'a')[ci]||0}});
+  const mx=Math.max(1,...cs.map(x=>x.o)),top=[...cs].sort((a,b)=>b.o-a.o).slice(0,10);
+  const gr=[...cs].filter(x=>x.oa||x.a).sort((a,b)=>b.oa-a.oa).slice(0,10);
+  r+=`<div class="mdash"><div class="card mcard"><h3>Müşteri bazında sipariş <small>${N} ay toplam (kutu)</small></h3>${top.map(x=>`<div class="mbar"><span class="ad" title="${esc(x.c.name)}">${esc(x.c.name)}</span><span class="yol"><i style="width:${(x.o/mx*100).toFixed(1)}%;background:${RENK[x.i%RENK.length]}"></i></span><span class="dg">${fmt(x.o)}</span></div>`).join('')||'<p class="hint">Sipariş verisi yok.</p>'}</div>
+    <div class="card mcard"><h3>${esc(ay)} gerçekleşme <small>fiili / sipariş</small></h3>${gr.map(x=>{const p=x.oa?Math.min(100,x.a/x.oa*100):(x.a?100:0);return `<div class="mbar"><span class="ad" title="${esc(x.c.name)}">${esc(x.c.name)}</span><span class="yol"><i style="width:${p.toFixed(1)}%;background:${p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15'}"></i></span><span class="dg">${x.oa?Math.round(x.a/x.oa*100)+'%':'—'}</span></div>`}).join('')||'<p class="hint">Bu ay için sipariş veya fiili yok.</p>'}</div></div>`;
+  return r}
+// ── Modern görünüm: ekranların üstündeki özet kartları (yalnızca gösterim) ──
+const mK=(ic,c,v,l,alt)=>`<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV">${v}</div><div class="mkL">${l}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`;
+const mPct=(a,b)=>b?'%'+Math.round(a/b*100):'—';
+function mBar(ad,v,mx,renk,etiket){return `<div class="mbar"><span class="ad" title="${esc(ad)}">${esc(ad)}</span><span class="yol"><i style="width:${mx?Math.min(100,v/mx*100).toFixed(1):0}%;background:${renk}"></i></span><span class="dg">${etiket}</span></div>`}
+function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;return ci<0||ci>=N?0:ci}
+function ustKartlar(){try{
+  if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
+    const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
+    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${mK('hedef','#30a46c',mPct(sum(o),sum(b)),'Sipariş / Bütçe','Bütçe: '+fmt(sum(b)))}${mK('aylik','#d6409f',mPct(sum(o),sum(rv)),'Sipariş / Revize','Revize: '+fmt(sum(rv)))}</div>`;
+    const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})).filter(x=>x.o||x.a),mx=Math.max(1,...ps.map(x=>x.o));
+    const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
+    r+=`<div class="mdash"><div class="card mcard"><h3>Ürün bazında sipariş <small>${N} ay toplam (kutu)</small></h3>${[...ps].sort((x,y)=>y.o-x.o).slice(0,8).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o))).join('')||'<p class="hint">Sipariş verisi yok.</p>'}</div>
+      <div class="card mcard"><h3>${ay} gerçekleşme <small>fiili / sipariş</small></h3>${ps.filter(x=>x.oa||x.a).sort((x,y)=>y.oa-x.oa).slice(0,8).map(x=>{const p=x.oa?x.a/x.oa*100:(x.a?100:0);return mBar(x.ad,p,100,p>=100?'#30a46c':p>=50?'#0090ff':'#f76b15',x.oa?'%'+Math.round(p):'—')}).join('')||'<p class="hint">Bu ay için sipariş veya fiili yok.</p>'}</div></div>`;
+    return r}
+  if(T==='karsi'&&compareYear){
+    const l=annualCompare(entries(cur||'all'),compareYear),t=f=>l.reduce((s,e)=>s+sum(e[f]||[]),0);
+    const o=t('a12'),b=t('ab'),rv=t('ar'),f=t('af'),kap=cur&&cur!=='all'?esc(cname(cur)):'Tüm müşteriler';
+    return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş (bütçe karşılaştırma) — '+compareYear,kap)}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mPct(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mPct(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mPct(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
+  if(T==='aylik'&&RMK){
+    const rows=monthRowsK(RC,RMK),q0=rows.reduce((s,x)=>s+x.q0,0),q=rows.reduce((s,x)=>s+x.q,0),tt=rows.reduce((s,x)=>s+x.t,0),c=rows.reduce((s,x)=>s+(x.count||0),0),ay=esc(mkLabel(RMK));
+    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
+  if(T==='forecast'&&S.fc){
+    const ds=S.customers.map(c=>({c,d:(S.fc.drafts||{})[c.id]})),ok=ds.filter(x=>x.d&&(x.d.st==='onay'||x.d.st==='degisimyok')).length,bek=ds.filter(x=>x.d&&(x.d.st==='bekliyor'||x.d.st==='taslak')).length;
+    let o=0,n=0,ch=0;ds.forEach(x=>{if(x.d&&x.d.items){const s=fcStats(x.c.id);o+=s.o;n+=s.n;ch+=s.ch}});
+    return `<div class="mkpis">${mK('forecast','#30a46c',ok+' / '+S.customers.length,'Onaylı müşteri',ok===S.customers.length?'Canlıya aktarılabilir':'Tümü onaylanınca aktarılır')}${mK('manuel','#f76b15',fmt(bek),'Onay bekleyen taslak',fmt(S.customers.length-ok-bek)+' müşteride taslak yok')}${mK('degisim','#6e56cf',fmt(ch),'Değişen hücre','Taslaklarda')}${mK('karsi','#0090ff',fmt(n-o),'Fark (kutu)','Önceki: '+fmt(o)+' · Yeni: '+fmt(n)+(o?' · '+(n>=o?'+':'')+((n-o)/o*100).toFixed(1).replace('.',',')+'%':''))}</div>`}
+  }catch(e){console.error('özet kartları',e)}return ''}
 function vGenelDetay(){
   const mk=selMK(),rows=[];S.customers.forEach(c=>serDetail(c.id).forEach(x=>{if(x.mk===mk)rows.push({...x,cust:c.name})}));
   if(!rows.length)return `<div class="card"><h3>${esc(selLabel())} — aylık parti / fiili giriş detayı (salt okunur)</h3><p class="hint">Bu ay için giriş yok.</p></div>`;
@@ -923,7 +1088,7 @@ function vGenel(){
   if(!S.customers.length)return '<div class="card">Henüz müşteri yok. "Müşteri Tanımla" sekmesinden başlayın.</div>';
   const all=entries('all');
   const go=col(all,'o'),ga=col(all,'a'),gd=go.map((v,i)=>v-ga[i]);
-  let r=`<div class="card"><h3>Tüm müşteriler — toplam</h3><table>${head('<th class="l">Özet</th>')}<tr><td class="l">Sipariş</td>${cells(go)}</tr><tr><td class="l">Fiili</td>${cells(ga)}</tr><tr class="t"><td class="l">Kutu Farkı (Sipariş − Fiili)</td>${cells(gd)}</tr></table></div>`;
+  let r=(MODERN()?genelKartlar(all):'')+`<div class="card"><h3>Tüm müşteriler — toplam</h3><table>${head('<th class="l">Özet</th>')}<tr><td class="l">Sipariş</td>${cells(go)}</tr><tr><td class="l">Fiili</td>${cells(ga)}</tr><tr class="t"><td class="l">Kutu Farkı (Sipariş − Fiili)</td>${cells(gd)}</tr></table></div>`;
   r+=`<div class="card"><h3>Müşteri bazında aylık sipariş</h3><table>${head('<th class="l">Müşteri</th>')}`;
   S.customers.forEach(c=>{r+=`<tr><td class="l">${esc(c.name)}</td>${cells(col(entries(c.id),'o'))}</tr>`});
   r+=`<tr class="t"><td class="l">Toplam</td>${cells(col(all,'o'))}</tr></table></div>`;
@@ -1619,7 +1784,7 @@ function skTaslak(){const v=id=>{const e=document.getElementById(id);return e?e.
 async function sirketYukle(){try{const r=await desktop.sirketAl();SIRKET=r&&!r.hata?r:null}catch(e){SIRKET=null}sirketUygula()}
 function sirketUygula(){const e=document.getElementById('sirketMarka'),s=SIRKET;
   if(e)e.innerHTML=s&&s.ad?`${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<span>${esc(s.ad)}</span>`:'';
-  document.title='Sipariş Takip Sistemi'+(s&&s.ad?' — '+s.ad:'');if(T==='sirket')render()}
+  document.title='Sipariş Takip Sistemi'+(s&&s.ad?' — '+s.ad:'');if(T==='sirket')render();else if(MODERN())tabs()}
 const skIletisim=s=>[s.tel&&'Tel: '+s.tel,s.eposta&&'E-posta: '+s.eposta].filter(Boolean).join(' · ');
 const skVergi=s=>s.vd||s.vno?(s.vd?'Vergi Dairesi: '+s.vd:'')+(s.vd&&s.vno?' · ':'')+(s.vno?(s.vno.length===11?'TCKN: ':'VKN: ')+s.vno:''):'';
 function sirketBaslikHTML(){const s=SIRKET;if(!s||!s.ad)return '';
@@ -1663,7 +1828,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{if(el.closest('.romuaf'))return;const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{if(el.closest('.romuaf'))return;el.disabled=true;el.readOnly=true})}
-function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();$('#app').innerHTML=bn()+({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler,sirket:vSirket})[T]();sarmala();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(KILITLI)return;if(RO&&RO_TABS.includes(T))T='genel';if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();const _b=bn(),_h=({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler,sirket:vSirket})[T]();$('#app').innerHTML=_b+(MODERN()?ustKartlar():'')+_h;sarmala();admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();
