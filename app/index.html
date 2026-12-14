@@ -579,7 +579,7 @@ function yearKeys(){const Y=grYear();return Array.from({length:12},(_,m)=>Y+'-'+
 function gRows(){
   const Y=grYear();
   return annualCompare(entries('all'),Y).map(e=>({cid:e.cid,k:e.k,code:e.code,name:e.name,cust:cname(e.cid),
-    o:e.a12,b:e.ab,f:e.af,rv:e.ar}))}
+    o:aO(e),b:e.ab,f:e.af,rv:e.ar}))}
 function gProd(rows,L){const m={};rows.forEach(r=>{const x=m[r.k]=m[r.k]||{k:r.k,name:r.name,code:r.code,o:zL(L),b:zL(L),f:zL(L),rv:zL(L)};
   for(let i=0;i<L;i++){x.o[i]+=r.o[i]||0;x.b[i]+=r.b[i]||0;x.f[i]+=r.f[i]||0;x.rv[i]+=r.rv[i]||0}});return Object.values(m)}
 function gSum(rows,L){const o=zL(L),b=zL(L),f=zL(L),rv=zL(L);rows.forEach(r=>{for(let i=0;i<L;i++){o[i]+=r.o[i]||0;b[i]+=r.b[i]||0;f[i]+=r.f[i]||0;rv[i]+=r.rv[i]||0}});return {o,b,f,rv}}
@@ -719,7 +719,7 @@ function vGrafik(){
     <label>Bitiş: <select onchange="GD.to=+this.value;if(GD.from>GD.to)GD.from=GD.to;render()">${labels.map((m,i)=>`<option value="${i}" ${i===GD.to?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
     <label>Filtre: <select onchange="if(GD.scope==='musteri')GD.tc=this.value;else GD.tp=this.value;render()">${opts}</select></label>
     <button class="pr" onclick="printGrafik()">PDF çıktı al</button></div>
-    <p class="hint" style="margin:0">${D==='yil'?'Sipariş: Bütçe Karşılaştırma için yüklenen 12 aylık sipariş dosyası.':D==='tum'?'Sipariş: geçmiş aylar için o ayı içeren en son yükleme (arşiv), sipariş döneminde güncel forecast. Fiili: parti/fiili girişleri.':'Sipariş: güncel '+N+' aylık sipariş/forecast. Fiili: parti/fiili girişleri.'} Bütçe ve revize bütçe, yüklendikleri aylarda görünür.</p></div>
+    <p class="hint" style="margin:0">${D==='yil'?'Sipariş: Bütçe Karşılaştırma ekranında seçilen kaynak ('+ksAd()+').':D==='tum'?'Sipariş: geçmiş aylar için o ayı içeren en son yükleme (arşiv), sipariş döneminde güncel forecast. Fiili: parti/fiili girişleri.':'Sipariş: güncel '+N+' aylık sipariş/forecast. Fiili: parti/fiili girişleri.'} Bütçe ve revize bütçe, yüklendikleri aylarda görünür.</p></div>
   <div id="gdash">${gBody(rows,K)}</div>`}
 function printGrafik(){
   const K=grKeys();
@@ -1122,8 +1122,8 @@ function ustKartlar(){try{
     return r}
   if(T==='karsi'&&compareYear){
     const l=annualCompare(entries(cur||'all'),compareYear),t=f=>l.reduce((s,e)=>s+sum(e[f]||[]),0);
-    const o=t('a12'),b=t('ab'),rv=t('ar'),f=t('af'),kap=cur&&cur!=='all'?esc(cname(cur)):'Tüm müşteriler';
-    return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş (bütçe karşılaştırma) — '+compareYear,kap)}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mSapT(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mSapT(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mSapT(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
+    const o=l.reduce((x,e)=>x+sum(aO(e)),0),b=t('ab'),rv=t('ar'),f=t('af'),kap=cur&&cur!=='all'?esc(cname(cur)):'Tüm müşteriler';
+    return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş — '+compareYear,kap+' · kaynak: '+ksAd())}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mSapT(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mSapT(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mSapT(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
   if(T==='aylik'&&RMK){
     const rows=monthRowsK(RC,RMK),q0=rows.reduce((s,x)=>s+x.q0,0),q=rows.reduce((s,x)=>s+x.q,0),tt=rows.reduce((s,x)=>s+x.t,0),c=rows.reduce((s,x)=>s+(x.count||0),0),ay=esc(mkLabel(RMK));
     return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mKS('hedef','#30a46c',q0,bu,'Sipariş / Bütçe — '+ay,'Sipariş '+fq(q0)+' · Bütçe '+fq(bu)+' · Fark '+mFark(q0-bu)+' · Fiili / Bütçe: '+mSapT(q,bu)+(rvv?' · Revize: '+fq(rvv):''),'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
@@ -1167,6 +1167,12 @@ function vMusteri(ns){
 
 function scopeSel(){return `<div class="row noprint"><label>Müşteri: <select onchange="cur=this.value;render()">${T==='karsi'?`<option value="all" ${cur==='all'?'selected':''}>Tüm müşteriler</option>`:''}${S.customers.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`}
 let compareYear=null;
+// Bütçe Karşılaştırma sipariş kaynağı: 'forecast' = her ay için güncel forecast (geçmiş aylar: o ayı içeren son yükleme)
+//                                     'kayit'    = yıllık sipariş kaydı (forecast onaylarında güncellenir, geçmiş aylar sabit kalır)
+let KSRC=(()=>{try{return localStorage.getItem('ksrc')||'forecast'}catch(e){return 'forecast'}})();
+function setKsrc(v){KSRC=v;try{localStorage.setItem('ksrc',v)}catch(e){}render()}
+const aO=e=>(KSRC==='kayit'?e.a12:e.fo)||Array(12).fill(0);
+const ksAd=()=>KSRC==='kayit'?'yıllık sipariş kaydı':'güncel forecast';
 function annualCompare(l,year){
   migrateBudget();
   return l.map(e=>{
@@ -1176,7 +1182,8 @@ function annualCompare(l,year){
     const bi=(S.budget[e.cid]||[]).find(it=>(it.code||it.name)===e.k||nc(it.code)===e.k);
     if(bi){if(bi.v){for(let m=0;m<12;m++)b[m]=+(bi.v[year+'-'+m]||0)}else if(S.start){(bi.m||[]).forEach((v,i)=>{const d=S.start.m+i,y=S.start.y+Math.floor(d/12),m=d%12;if(y===year)b[m]+=+(v||0)})}}
     const af=fiiliYear(e.cid,e.k,year),ar=revYear(e.cid,e.k,year),a12=yArr((S.ordB||{})[e.cid]||[],e.k,year);
-    return {...e,ao:o,ab:b,af,ar,a12};
+    const fo=Array.from({length:12},(_,m)=>grOrd(e.cid,nc(e.k)||e.k,year+'-'+m));
+    return {...e,ao:o,ab:b,af,ar,a12,fo};
   });
 }
 const FULLTR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
@@ -1187,9 +1194,9 @@ function fiiliYear(c,k,year){const out=Array(12).fill(0),months=((S.series||{})[
 function annualHead(first){return `<tr>${first}${TR.map((m)=>`<th>${m}</th>`).join('')}<th>12 Ay Toplam</th></tr>`}
 function annualCells(a){return a.map(v=>`<td>${fmt(v)}</td>`).join('')+`<td><b>${fmt(sum(a))}</b></td>`}
 function annualSummary(l){const o=Array(12).fill(0),b=Array(12).fill(0),f=Array(12).fill(0),rv=Array(12).fill(0);
-  // Bütçe Karşılaştırma sekmesinde Sipariş satırı yalnızca ayrı yüklenen 12 aylık dosyadan beslenir.
-  l.forEach(e=>{(e.a12||[]).forEach((v,i)=>o[i]+=v);e.ab.forEach((v,i)=>b[i]+=v);(e.af||[]).forEach((v,i)=>f[i]+=v);(e.ar||[]).forEach((v,i)=>rv[i]+=v)});
-  return `<table class="cmpt">${annualHead('<th class="l">Özet</th>')}<tr><td class="l">Sipariş (bütçe karşılaştırma)</td>${annualCells(o)}</tr>`+
+  // Sipariş satırı seçilen kaynaktan (güncel forecast / yıllık sipariş kaydı) beslenir.
+  l.forEach(e=>{aO(e).forEach((v,i)=>o[i]+=v);e.ab.forEach((v,i)=>b[i]+=v);(e.af||[]).forEach((v,i)=>f[i]+=v);(e.ar||[]).forEach((v,i)=>rv[i]+=v)});
+  return `<table class="cmpt">${annualHead('<th class="l">Özet</th>')}<tr><td class="l">Sipariş (${ksAd()})</td>${annualCells(o)}</tr>`+
     `<tr><td class="l">Fiili</td>${annualCells(f)}</tr><tr><td class="l">Bütçe</td>${annualCells(b)}</tr>`+
     `<tr class="t"><td class="l">Fark % (Sipariş / Bütçe)</td>${o.map((v,i)=>pc(v,b[i])).join('')}${pc(sum(o),sum(b))}</tr>`+
     `<tr><td class="l">Revize Bütçe</td>${annualCells(rv)}</tr>`+
@@ -1267,13 +1274,25 @@ function vKarsi(){
   Object.values(S.budget||{}).forEach(arr=>(arr||[]).forEach(it=>Object.keys(it.v||{}).forEach(k=>{const y=+k.slice(0,4);if(y)years.add(y)})));
   const l=annualCompare(entries(cur),compareYear);
   const budgetYears=[...new Set([...years,compareYear,new Date().getFullYear()])].sort((a,b)=>a-b);
-  return `<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}</div><h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+cmp(l,compareYear);}
+  return `<div class="card"><div class="row noprint"><label>Karşılaştırma yılı: <select onchange="compareYear=+this.value;render()">${budgetYears.map(y=>`<option value="${y}" ${compareYear===y?'selected':''}>${y}</option>`).join('')}</select></label>${scopeSel().replace('<div class="row noprint">','').replace('</div>','')}<label>Sipariş kaynağı: <select onchange="setKsrc(this.value)"><option value="forecast" ${KSRC!=='kayit'?'selected':''}>Güncel forecast (Tüm Müşteriler ile aynı)</option><option value="kayit" ${KSRC==='kayit'?'selected':''}>Yıllık sipariş kaydı</option></select></label></div>
+  <p class="hint noprint" style="margin:4px 0 0">${KSRC==='kayit'?'Yıllık sipariş kaydı: her forecast onayında güncellenir; ayı geçmiş olan değerler sabit kalır. Yeni forecast\'te olmayan bir ürünün eski değeri bu kayıtta kalabilir.':'Güncel forecast: dönem içindeki aylar güncel forecast\'ten, geçmiş aylar o ayı içeren son yüklemeden (arşiv) alınır.'}</p>
+  <h3>${compareYear} yılı — 12 aylık özet</h3>${covHint(compareYear)}${annualSummary(l)}</div>`+kaynakFark(l,compareYear)+cmp(l,compareYear);}
+// İki sipariş kaynağı arasındaki farklar (ürün × ay)
+function kaynakFark(l,year){
+  const rows=[];l.forEach(e=>{const a=e.fo||[],b=e.a12||[];for(let m=0;m<12;m++){const x=+a[m]||0,y=+b[m]||0;if(x!==y)rows.push({e,m,x,y})}});
+  const tx=rows.reduce((s,r)=>s+r.x,0),ty=rows.reduce((s,r)=>s+r.y,0);
+  if(!rows.length)return `<div class="card noprint"><h3>Sipariş kaynakları arasındaki fark</h3><p class="hint" style="margin:0">✓ ${year} için güncel forecast ile yıllık sipariş kaydı aynı.</p></div>`;
+  return `<div class="card"><details ${rows.length<=25?'open':''}><summary style="cursor:pointer"><b>Sipariş kaynakları arasındaki fark — ${rows.length} ürün/ay</b> <span class="hint">· toplam fark (forecast − kayıt): ${mFark(tx-ty)} kutu</span></summary>
+  <p class="hint">İki kaynağın ${year} için farklı olduğu ürün ve aylar. Tüm Müşteriler ekranı güncel forecast'i kullanır.</p>
+  <table><tr><th class="l">Müşteri</th><th class="l">İlaç</th><th class="l">Kod</th><th class="l">Ay</th><th>Güncel forecast</th><th>Yıllık sipariş kaydı</th><th>Fark</th></tr>
+  ${rows.map(r=>`<tr><td class="l">${esc(cname(r.e.cid))}</td><td class="l">${esc(r.e.name)}</td><td class="l">${esc(r.e.code)}</td><td class="l">${TR[r.m]} ${year}</td><td>${fmt(r.x)}</td><td>${fmt(r.y)}</td><td class="${r.x-r.y>0?'pos':'neg'}">${mFark(r.x-r.y)}</td></tr>`).join('')}
+  <tr class="t"><td class="l" colspan="4">Toplam</td><td>${fmt(tx)}</td><td>${fmt(ty)}</td><td>${mFark(tx-ty)}</td></tr></table></details></div>`}
 function cmp(l,year){
   year=year||(S.start?S.start.y:new Date().getFullYear());
   let r=`<div class="card"><h3>${year} yılı — ilaç bazında Sipariş – Fiili – Bütçe – Revize farkı</h3><table class="cmpt">${annualHead('<th class="l">Müşteri</th><th class="l">İlaç</th><th class="l">Kod</th><th class="l">Tür</th>')}`;
-  l.forEach(e=>{const f=e.af||Array(12).fill(0),rv=e.ar||Array(12).fill(0),o=e.a12||Array(12).fill(0);
+  l.forEach(e=>{const f=e.af||Array(12).fill(0),rv=e.ar||Array(12).fill(0),o=aO(e);
     const h=`<td class="l" rowspan="8">${esc(cname(e.cid))}</td><td class="l" rowspan="8">${esc(e.name)}</td><td class="l" rowspan="8">${esc(e.code)}</td>`;
-    r+=`<tr>${h}<td class="l">Sipariş (bütçe karşılaştırma)</td>${annualCells(o)}</tr>`+
+    r+=`<tr>${h}<td class="l">Sipariş (${ksAd()})</td>${annualCells(o)}</tr>`+
       `<tr><td class="l">Fiili</td>${annualCells(f)}</tr>`+
       `<tr><td class="l">Bütçe</td>${annualCells(e.ab)}</tr>`+
       `<tr class="t"><td class="l">Fark % (Sipariş / Bütçe)</td>${o.map((v,i)=>pc(v,e.ab[i])).join('')}${pc(sum(o),sum(e.ab))}</tr>`+
