@@ -183,6 +183,7 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 .mkpi:after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:var(--kc);opacity:.08}
 .mkIc{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--kc);color:#fff;box-shadow:0 4px 10px -2px var(--kc)}
 .mkIc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mkV.up,.mkD.up{color:#2f9e44}.mkV.dn,.mkD.dn{color:#e03131}.mkV.nz,.mkD.nz{color:var(--mut)}
 .mkV{font-size:26px;font-weight:750;margin-top:12px;letter-spacing:-.5px}.mkL{color:var(--mut);font-size:13px}.mkS{color:var(--mut2);font-size:12px;margin-top:2px}
 .mdash{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1000px){.mdash{grid-template-columns:1fr}}
 .mbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 92px;align-items:center;gap:12px;padding:6px 0;font-size:13px}
@@ -1060,7 +1061,7 @@ function genelKartlar(all){
     ${k('para','#f76b15',fmt(go[ci]),'Sipariş — '+esc(ay),'Bütçe: '+fmt(gb[ci]))}
     ${k('kamyon','#6e56cf',fmt(ga[ci]),'Fiili — '+esc(ay),'Gerçekleşme: '+pct(ga[ci],go[ci]))}
     ${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
-    ${(()=>{const x=mBO(go,gb);return k('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}
+    ${(()=>{const x=mBO(go,gb);return mKS('hedef','#30a46c',x.so,x.sb,'Sipariş / Bütçe','Sipariş '+fmt(x.so)+' · Bütçe '+fmt(x.sb)+' · Fark '+mFark(x.so-x.sb)+' (bütçeli '+x.n+' ay)','Bu dönemde bütçe yok')})()}
     ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}${gecmisKart(S.customers.map(c=>c.id))}</div>`;
   const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
   const cs=S.customers.map((c,i)=>{const l=entries(c.id);return {c,i,o:sum(col(l,'o')),oa:col(l,'o')[ci]||0,a:col(l,'a')[ci]||0}});
@@ -1073,6 +1074,15 @@ function genelKartlar(all){
 // ── Modern görünüm: ekranların üstündeki özet kartları (yalnızca gösterim) ──
 const mK=(ic,c,v,l,alt)=>`<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV">${v}</div><div class="mkL">${l}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`;
 const mPct=(a,b)=>b?'%'+Math.round(a/b*100):'—';
+// Sapma: (a − b) / b; virgülden sonra bir haneye yuvarlanınca 0 ise "Değişiklik yok"
+function mSap(a,b){if(!b)return null;const r=Math.round((a-b)/b*1000)/10,f=v=>Math.abs(v).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  if(r===0)return {v:'%0',d:'Değişiklik yok',c:'nz',t:'%0 (değişiklik yok)'};
+  return r>0?{v:'▲ %'+f(r),d:'Artış var',c:'up',t:'+%'+f(r)+' artış'}:{v:'▼ %'+f(r),d:'Düşüş var',c:'dn',t:'−%'+f(r)+' düşüş'}}
+const mSapT=(a,b)=>{const x=mSap(a,b);return x?x.t:'—'};
+const mFark=d=>(d>0?'+':d<0?'−':'')+fmt(Math.abs(d));
+// Sapma kartı: büyük rakam ▲/▼ yüzde, altında durum, en altta rakamlar
+function mKS(ic,c,a,b,l,alt,bos){const x=mSap(a,b);if(!x)return mK(ic,c,'—',l,bos);
+  return `<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV ${x.c}">${x.v}</div><div class="mkL">${l} · <b class="mkD ${x.c}">${x.d}</b></div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`}
 // Sipariş / bütçe oranı yalnızca bütçesi olan aylar üzerinden (bütçesiz aylar oranı şişirmesin)
 function mBO(o,b){let so=0,sb=0,n=0;b.forEach((v,i)=>{if(v>0){so+=o[i]||0;sb+=v;n++}});return {so,sb,n,p:mPct(so,sb)}}
 function mBar(ad,v,mx,renk,etiket){return `<div class="mbar"><span class="ad" title="${esc(ad)}">${esc(ad)}</span><span class="yol"><i style="width:${mx?Math.min(100,v/mx*100).toFixed(1):0}%;background:${renk}"></i></span><span class="dg">${etiket}</span></div>`}
@@ -1085,16 +1095,17 @@ function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start
 // Güncel forecast (15 ay) ile geçmiş 15 ayın siparişi: aylık ortalamalar üzerinden % değişim
 function gecmisKart(cids){
   if(!S.start)return '';const st=S.start.y*12+S.start.m,pk=[];for(let t=N;t>=1;t--){const x=st-t;pk.push(Math.floor(x/12)+'-'+(x%12))}
-  let fc=0,ge=0;const ayV=new Set();
-  cids.forEach(c=>{entries(c).forEach(e=>{fc+=sum(e.o);const k=nc(e.k)||e.k;pk.forEach(mk=>{const v=grOrd(c,k,mk);if(v){ge+=v;ayV.add(mk)}})})});
-  const n=ayV.size;if(!n)return mK('degisim','#12a594','—','Forecast / Geçmiş '+N+' ay','Geçmiş aylara ait sipariş yüklemesi yok');
-  const ortG=ge/n,ortF=fc/N,d=(ortF-ortG)/ortG*100,ilk=tlLabels([pk.find(k=>ayV.has(k))])[0],son=tlLabels([[...pk].reverse().find(k=>ayV.has(k))])[0];
-  return mK('degisim','#12a594',(d>=0?'+':'')+'%'+d.toFixed(1).replace('.',','),'Forecast / Geçmiş '+N+' ay',
-    'Aylık ort. '+fmt(Math.round(ortG))+' → '+fmt(Math.round(ortF))+' · geçmiş '+n+' ay ('+ilk+(n>1?'–'+son:'')+')')}
+  // Bir ayın verisi var sayılır: o ayı kapsayan bir sipariş yüklemesi (arşiv) varsa
+  const kap=new Set();(S.arsiv||[]).forEach(a=>(a.keys||[]).forEach(k=>kap.add(k)));
+  const var_=pk.filter(k=>kap.has(k)),ad='Forecast / Geçmiş '+N+' ay';
+  if(var_.length<N)return mK('degisim','#12a594','—',ad,var_.length?'Geçmiş '+N+' ayın yalnızca '+var_.length+' ayında veri var; karşılaştırma için '+N+' ay gerekli':'Geçmiş '+N+' aya ait sipariş yüklemesi yok; karşılaştırma için '+N+' ay gerekli');
+  let fc=0,ge=0;cids.forEach(c=>{entries(c).forEach(e=>{fc+=sum(e.o);const k=nc(e.k)||e.k;pk.forEach(mk=>{ge+=grOrd(c,k,mk)})})});
+  const L=tlLabels([pk[0],pk[N-1]]);
+  return mKS('degisim','#12a594',fc,ge,ad,'Forecast '+fmt(fc)+' · Geçmiş '+fmt(ge)+' · Fark '+mFark(fc-ge)+' (geçmiş: '+L[0]+'–'+L[1]+')','Geçmiş '+N+' ayda sipariş yok')}
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
-    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mK('hedef','#30a46c',x.p,'Sipariş / Bütçe',x.n?'Bütçeli '+x.n+' ay · bütçe '+fmt(x.sb):'Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mK('aylik','#d6409f',x.p,'Sipariş / Revize',x.n?'Revizeli '+x.n+' ay · revize '+fmt(x.sb):'Bu dönemde revize bütçe yok')})()}${gecmisKart([cur])}</div>`;
+    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${(()=>{const x=mBO(o,b);return mKS('hedef','#30a46c',x.so,x.sb,'Sipariş / Bütçe','Sipariş '+fmt(x.so)+' · Bütçe '+fmt(x.sb)+' · Fark '+mFark(x.so-x.sb)+' (bütçeli '+x.n+' ay)','Bu dönemde bütçe yok')})()}${(()=>{const x=mBO(o,rv);return mKS('aylik','#d6409f',x.so,x.sb,'Sipariş / Revize','Sipariş '+fmt(x.so)+' · Revize '+fmt(x.sb)+' · Fark '+mFark(x.so-x.sb)+' (revizeli '+x.n+' ay)','Bu dönemde revize bütçe yok')})()}${gecmisKart([cur])}</div>`;
     const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})),mx=Math.max(1,...ps.map(x=>x.o)),sif=ps.filter(x=>!x.o).length;
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
     const urows=[...ps].sort((x,y)=>y.o-x.o).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o)));
@@ -1105,10 +1116,10 @@ function ustKartlar(){try{
   if(T==='karsi'&&compareYear){
     const l=annualCompare(entries(cur||'all'),compareYear),t=f=>l.reduce((s,e)=>s+sum(e[f]||[]),0);
     const o=t('a12'),b=t('ab'),rv=t('ar'),f=t('af'),kap=cur&&cur!=='all'?esc(cname(cur)):'Tüm müşteriler';
-    return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş (bütçe karşılaştırma) — '+compareYear,kap)}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mPct(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mPct(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mPct(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
+    return `<div class="mkpis">${mK('para','#f76b15',fmt(o),'Sipariş (bütçe karşılaştırma) — '+compareYear,kap)}${mK('hedef','#30a46c',fmt(b),'Bütçe — '+compareYear,'Sipariş / Bütçe: '+mSapT(o,b))}${mK('aylik','#d6409f',fmt(rv),'Revize Bütçe — '+compareYear,'Sipariş / Revize: '+mSapT(o,rv))}${mK('kamyon','#6e56cf',fmt(f),'Fiili — '+compareYear,'Fiili / Bütçe: '+mSapT(f,b))}${mK('karsi','#0090ff',fmt(o-b),'Sipariş − Bütçe (kutu)',o>=b?'Bütçenin üstünde':'Bütçenin altında')}</div>`}
   if(T==='aylik'&&RMK){
     const rows=monthRowsK(RC,RMK),q0=rows.reduce((s,x)=>s+x.q0,0),q=rows.reduce((s,x)=>s+x.q,0),tt=rows.reduce((s,x)=>s+x.t,0),c=rows.reduce((s,x)=>s+(x.count||0),0),ay=esc(mkLabel(RMK));
-    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mK('hedef','#30a46c',bu?mPct(q0,bu):'—','Sipariş / Bütçe — '+ay,bu?'Bütçe: '+fq(bu)+' · Fiili / Bütçe: '+mPct(q,bu)+(rvv?' · Revize: '+fq(rvv):''):'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
+    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0))}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mKS('hedef','#30a46c',q0,bu,'Sipariş / Bütçe — '+ay,'Sipariş '+fq(q0)+' · Bütçe '+fq(bu)+' · Fark '+mFark(q0-bu)+' · Fiili / Bütçe: '+mSapT(q,bu)+(rvv?' · Revize: '+fq(rvv):''),'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
   if(T==='forecast'&&S.fc){
     const ds=S.customers.map(c=>({c,d:(S.fc.drafts||{})[c.id]})),ok=ds.filter(x=>x.d&&(x.d.st==='onay'||x.d.st==='degisimyok')).length,bek=ds.filter(x=>x.d&&(x.d.st==='bekliyor'||x.d.st==='taslak')).length;
     let o=0,n=0,ch=0;ds.forEach(x=>{if(x.d&&x.d.items){const s=fcStats(x.c.id);o+=s.o;n+=s.n;ch+=s.ch}});
