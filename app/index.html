@@ -702,7 +702,11 @@ function gBody(rows,K){
     ${kpi('Fiili — '+per,fq(F),O?F/O*100:0,GC2.dark,'Sipariş oranı')}
     ${kpi('Sipariş − Fiili (kutu)',fq(O-F),O?(O-F)/O*100:0,GC2.green,'Kalan / sipariş')}
     ${kpi('Bütçe — '+per,fq(B),B?F/B*100:0,GC2.gold,'Fiili / bütçe')}
-    ${kpi('Revize — '+per,fq(RV),RV?O/RV*100:0,'#7a4fb5','Sipariş / revize')}</div>
+    ${kpi('Revize — '+per,fq(RV),RV?O/RV*100:0,'#7a4fb5','Sipariş / revize')}
+    ${(()=>{const cs=GD.scope==='musteri'&&GD.tc!=='all'?[GD.tc]:S.customers.map(c=>c.id);let l=fatListe(cs);
+      if(GD.scope!=='musteri'&&GD.tp!=='all'){const tp=nc(GD.tp)||GD.tp;l=l.filter(x=>(nc(x.k)||x.k)===tp)}
+      const z=fatOzet(l,idx.map(i=>K[i]));
+      return `<div class="kpi"><div class="kpiTop"><div><div class="kl">Kesilen fatura (TL) — ${esc(per)}</div><div class="kv">${fmt2(z.t)}</div><div class="ks">${z.n?z.n+' fatura · '+fq(z.q)+' kutu'+(z.q?' · ort. '+fmt2(z.t/z.q)+' TL/kutu':''):'Bu dönemde fatura yok'}</div></div></div></div>`})()}</div>
   <div class="dash">
     <div class="card"><h3>Bütçe — ${esc(per)} (${esc(filterName)})</h3>${budgetBars(budItems)}</div>
     <div class="card"><h3>Revize bütçe — ${esc(per)} (${esc(filterName)})</h3>${budgetBars(revItems,'#7a4fb5')}</div>
@@ -1066,7 +1070,7 @@ function genelKartlar(all){
   let r=`<div class="mkpis">${k('musteri','#e5484d',fmt(S.customers.length),'Müşteri',fmt(urunN)+' ürün tanımlı')}
     ${k('para','#f76b15',fmt(go[ci]),'Sipariş — '+esc(ay),'Bütçe: '+fmt(gb[ci]))}
     ${k('kamyon','#6e56cf',fmt(ga[ci]),'Fiili — '+esc(ay),'Gerçekleşme: '+pct(ga[ci],go[ci]))}
-    ${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
+    ${fatKart(S.customers.map(c=>c.id))}${k('karsi','#0090ff',fmt(sum(go)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(ga)))}
     ${yilKartlari(S.customers.map(c=>c.id))}
     ${k('forecast','#d6409f',fmt(fcBek),'Forecast — onay bekleyen',S.fc?'Açık dönem var':'Açık dönem yok')}${oncekiKartlar(S.customers.map(c=>c.id))}</div>`;
   const RENK=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#ffc53d','#3e63dd','#e93d82'];
@@ -1098,6 +1102,17 @@ function butceYili(cids){const ys=new Set();cids.forEach(c=>[S.budget,S.revize].
 function yilOzet(cids,Y){let o=0,b=0,rv=0,bAy=0;const bm=Array(12).fill(0);
   cids.forEach(c=>annualCompare(entries(c),Y).forEach(e=>{o+=sum(e.fo||[]);b+=sum(e.ab||[]);rv+=sum(e.ar||[]);(e.ab||[]).forEach((v,i)=>bm[i]+=+v||0)}));
   bm.forEach(v=>{if(v)bAy++});return {o,b,rv,bAy}}
+// Kesilen faturalar: her fatura, fatura tarihinin ayına yazılır (tarih yoksa serinin ayına)
+function fatAy(d){const m=/^(\d{4})-(\d{2})/.exec(String(d||''));return m?(+m[1])+'-'+(+m[2]-1):null}
+function fatListe(cids){const out=[];
+  cids.forEach(c=>Object.entries((S.series||{})[c]||{}).forEach(([k,ms])=>Object.keys(ms||{}).forEach(mk=>{
+    const rows=serInfoK(c,k,mk,orderQtyK(c,k,mk)).rows;
+    rows.forEach(x=>{const fs=x.f&&x.f.length?x.f:[x];fs.forEach(y=>{const t=+y.t||0;if(!t)return;out.push({c,k,tm:fatAy(y.d)||mk,t,q:+y.q||0})})})})));
+  return out}
+function fatOzet(l,mks){const S_=new Set(mks);let t=0,q=0,n=0;l.forEach(x=>{if(S_.has(x.tm)){t+=x.t;q+=x.q;n++}});return {t,q,n}}
+function fatKart(cids){const ci=mAyIdx(),mk=S.start?mkey(S.start.y,S.start.m,ci):null;if(!mk)return '';
+  const l=fatListe(cids),[y,m]=mk.split('-').map(Number),onc=m?y+'-'+(m-1):(y-1)+'-11',a=fatOzet(l,[mk]),b=fatOzet(l,[onc]);
+  return mK('islemler','#12a594',fmt2(a.t),'Kesilen Fatura (TL) — '+esc(M()[ci]),(a.n?a.n+' fatura · '+fmt(a.q)+' kutu':'Bu ay fatura yok')+' · Geçen ay: '+fmt2(b.t)+' TL')}
 function yilKartlari(cids){const Y=butceYili(cids);
   if(!Y)return mK('hedef','#30a46c','—','Sipariş / Bütçe','Bütçe yüklenmemiş')+mK('aylik','#d6409f','—','Sipariş / Revize','Revize bütçe yüklenmemiş');
   const z=yilOzet(cids,Y),not=z.b&&z.bAy<12?' · bütçe yalnızca '+z.bAy+' ayda var':'';
@@ -1132,7 +1147,7 @@ function oncekiKartlar(cids){
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
-    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${yilKartlari([cur])}${oncekiKartlar([cur])}</div>`;
+    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${fatKart([cur])}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${yilKartlari([cur])}${oncekiKartlar([cur])}</div>`;
     const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})),mx=Math.max(1,...ps.map(x=>x.o)),sif=ps.filter(x=>!x.o).length;
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
     const urows=[...ps].sort((x,y)=>y.o-x.o).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o)));
