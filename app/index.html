@@ -1121,7 +1121,7 @@ function oncekiKartlar(cids){
   if(!var_)return mK('degisim','#12a594','—',aA,'Arşivde önceki forecast yok')+mK('grafik','#3e63dd','—',aB,'Arşivde önceki forecast yok');
   const ar=ks=>{const l=[...ks].sort((x,y)=>mkOrd(x)-mkOrd(y));return l.length?tlLabels([l[0],l[l.length-1]]).join('–'):''};
   const kay=ref?(ref.file?esc(ref.file)+' · ':'')+(ref.loaded||ref.ts?new Date(ref.loaded||ref.ts).toLocaleDateString('tr-TR'):''):'';
-  return mKS('degisim','#12a594',cA,pA,aA,'Güncel '+fmt(cA)+' ('+ar(win)+') · Önceki '+fmt(pA)+' ('+ar(pk)+') · Fark '+mFark(cA-pA)+(kay?' · Önceki: '+kay:''),'Önceki forecast toplamı 0')
+  return mKS('degisim','#12a594',cA,pA,aA,'Güncel '+fmt(cA)+' ('+ar(win)+') · Önceki '+fmt(pA)+(pk.size?' ('+ar(pk)+')':'')+' · Fark '+mFark(cA-pA)+(kay?' · Önceki: '+kay:''),'Önceki forecast toplamı 0')
     +mKS('grafik','#3e63dd',cB,pB,aB,'Aynı '+ortak.size+' ay ('+ar(ortak)+') · Güncel '+fmt(cB)+' · Önceki '+fmt(pB)+' · Fark '+mFark(cB-pB),'Ortak ay yok')}
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
@@ -1280,7 +1280,7 @@ function upload12(){
 function ordCoverage(Y){const have=Array(12).fill(false);
   Object.values(S.ordB||{}).forEach(list=>(list||[]).forEach(it=>Object.keys(it.v||{}).forEach(k=>{const [y,m]=k.split('-').map(Number);if(y===Y)have[m]=true})));
   return have}
-function covHint(Y){const h=ordCoverage(Y),miss=h.map((v,i)=>v?null:TR[i]).filter(Boolean);
+function covHint(Y){if(KSRC!=='kayit')return '';const h=ordCoverage(Y),miss=h.map((v,i)=>v?null:TR[i]).filter(Boolean);
   return miss.length?`<p class="hint" style="color:#b3261e">${Y} yılı Ocak–Aralık sipariş kapsamı eksik: ${miss.join(', ')}. Bu aylar, 15 aylık sipariş dosyasının döneminde yer almalıdır.</p>`
     :`<p class="hint">${Y} yılı Ocak–Aralık sipariş verisiyle tam kapsanıyor (12/12).</p>`}
 function vKarsi(){
