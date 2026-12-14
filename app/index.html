@@ -398,7 +398,13 @@ function solSabitle(){
       // Sığdığı kadar baştaki sütunu sabitle (en fazla kart genişliğinin %55'i; ör. Malzeme Kodu + Ürün sabit, geniş Açıklama kayar)
       while(n>0&&genis(n)>kart.clientWidth*0.55)n--;if(!n)return;
       const lefts=[...hr.cells].slice(0,n).map(c=>c.offsetLeft-c0.offsetLeft);
-      for(const row of t.rows){let x=0;for(const c of row.cells){const sp=c.colSpan||1;if(x>=n)break;if(x+sp<=n){c.classList.add('sabit-sol');c.style.left=lefts[x]+'px';if(x===0)c.classList.add('sabit-ilk');if(x+sp===n)c.classList.add('sabit-son')}x+=sp}}})}}
+      // Satır birleştirmeli (rowspan) hücreler alttaki satırlarda yer kaplar: her hücrenin gerçek sütunu buna göre bulunur
+      const dolu=[];
+      for(const row of t.rows){let x=0;const yeni=[];
+        for(const c of row.cells){while(dolu[x]>0)x++;const sp=c.colSpan||1,rs=c.rowSpan||1;
+          if(x<n&&x+sp<=n){c.classList.add('sabit-sol');c.style.left=lefts[x]+'px';if(x===0)c.classList.add('sabit-ilk');if(x+sp===n)c.classList.add('sabit-son')}
+          if(rs>1)for(let k=0;k<sp;k++)yeni[x+k]=rs-1;x+=sp}
+        for(let k=0;k<Math.max(dolu.length,yeni.length);k++)dolu[k]=Math.max((dolu[k]||0)-1,0,yeni[k]||0)}})}}
 // Sabit başlık: tablo ekranın üstünden taşınca başlık satırı aşağı kaydırılır (kartın yatay kaydırması bozulmadan)
 function baslikSabitle(){
   document.querySelectorAll('#app table').forEach(t=>{
