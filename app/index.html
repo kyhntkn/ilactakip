@@ -178,12 +178,12 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 [data-menu=dar] nav#tabs .sbI{justify-content:center;padding:10px 0}[data-menu=dar] .sbMarka{justify-content:center;padding-left:0;padding-right:0}
 [data-menu=dar] .sbAlt{flex-direction:column;align-items:center}
 /* genel bakış kartları */
-.mkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:18px}
+.mkpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-bottom:18px}
 .mkpi{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--kg);padding:16px 18px}
 .mkpi:after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:var(--kc);opacity:.08}
 .mkIc{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--kc);color:#fff;box-shadow:0 4px 10px -2px var(--kc)}
 .mkIc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mkV.up,.mkD.up{color:#2f9e44}.mkV.dn,.mkD.dn{color:#e03131}.mkV.nz,.mkD.nz{color:var(--mut)}
+.mkD{font-weight:700;font-size:13px;margin-top:1px}.mkV.up,.mkD.up{color:#2f9e44}.mkV.dn,.mkD.dn{color:#e03131}.mkV.nz,.mkD.nz{color:var(--mut)}
 .mkV{font-size:26px;font-weight:750;margin-top:12px;letter-spacing:-.5px}.mkL{color:var(--mut);font-size:13px}.mkS{color:var(--mut2);font-size:12px;margin-top:2px}
 .mdash{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1000px){.mdash{grid-template-columns:1fr}}
 .mbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 92px;align-items:center;gap:12px;padding:6px 0;font-size:13px}
@@ -1082,7 +1082,7 @@ const mSapT=(a,b)=>{const x=mSap(a,b);return x?x.t:'—'};
 const mFark=d=>(d>0?'+':d<0?'−':'')+fmt(Math.abs(d));
 // Sapma kartı: büyük rakam ▲/▼ yüzde, altında durum, en altta rakamlar
 function mKS(ic,c,a,b,l,alt,bos){const x=mSap(a,b);if(!x)return mK(ic,c,'—',l,bos);
-  return `<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV ${x.c}">${x.v}</div><div class="mkL">${l} · <b class="mkD ${x.c}">${x.d}</b></div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`}
+  return `<div class="mkpi" style="--kc:${c}"><div class="mkIc">${svgI(ic)}</div><div class="mkV ${x.c}">${x.v}</div><div class="mkL">${l}</div><div class="mkD ${x.c}">${x.d}</div>${alt?`<div class="mkS">${alt}</div>`:''}</div>`}
 // Sipariş / bütçe oranı yalnızca bütçesi olan aylar üzerinden (bütçesiz aylar oranı şişirmesin)
 function mBO(o,b){let so=0,sb=0,n=0;b.forEach((v,i)=>{if(v>0){so+=o[i]||0;sb+=v;n++}});return {so,sb,n,p:mPct(so,sb)}}
 function mBar(ad,v,mx,renk,etiket){return `<div class="mbar"><span class="ad" title="${esc(ad)}">${esc(ad)}</span><span class="yol"><i style="width:${mx?Math.min(100,v/mx*100).toFixed(1):0}%;background:${renk}"></i></span><span class="dg">${etiket}</span></div>`}
@@ -1106,7 +1106,7 @@ function oncekiKartlar(cids){
   const aA='Forecast / Önceki forecast',aB='Aynı aylar: güncel / önceki';
   if(!var_)return mK('degisim','#12a594','—',aA,'Arşivde önceki forecast yok')+mK('grafik','#3e63dd','—',aB,'Arşivde önceki forecast yok');
   const ar=ks=>{const l=[...ks].sort((x,y)=>mkOrd(x)-mkOrd(y));return l.length?tlLabels([l[0],l[l.length-1]]).join('–'):''};
-  const kay=ref?(ref.file?esc(ref.file)+' · ':'')+(ref.loaded||ref.ts?fdt(ref.loaded||ref.ts):''):'';
+  const kay=ref?(ref.file?esc(ref.file)+' · ':'')+(ref.loaded||ref.ts?new Date(ref.loaded||ref.ts).toLocaleDateString('tr-TR'):''):'';
   return mKS('degisim','#12a594',cA,pA,aA,'Güncel '+fmt(cA)+' ('+ar(win)+') · Önceki '+fmt(pA)+' ('+ar(pk)+') · Fark '+mFark(cA-pA)+(kay?' · Önceki: '+kay:''),'Önceki forecast toplamı 0')
     +mKS('grafik','#3e63dd',cB,pB,aB,'Aynı '+ortak.size+' ay ('+ar(ortak)+') · Güncel '+fmt(cB)+' · Önceki '+fmt(pB)+' · Fark '+mFark(cB-pB),'Ortak ay yok')}
 function ustKartlar(){try{
