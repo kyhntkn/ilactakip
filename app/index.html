@@ -183,7 +183,8 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 .mkpi:after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:var(--kc);opacity:.08}
 .mkIc{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--kc);color:#fff;box-shadow:0 4px 10px -2px var(--kc)}
 .mkIc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mkD{font-weight:700;font-size:13px;margin-top:1px}.mkV.up,.mkD.up{color:#2f9e44}.mkV.dn,.mkD.dn{color:#e03131}.mkV.nz,.mkD.nz{color:var(--mut)}
+.mkD{font-weight:700;font-size:13px;margin-top:1px}tr.ara td{font-weight:600;color:var(--mut)}
+.mkV.up,.mkD.up{color:#2f9e44}.mkV.dn,.mkD.dn{color:#e03131}.mkV.nz,.mkD.nz{color:var(--mut)}
 .mkV{font-size:26px;font-weight:750;margin-top:12px;letter-spacing:-.5px}.mkL{color:var(--mut);font-size:13px}.mkS{color:var(--mut2);font-size:12px;margin-top:2px}
 .mdash{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1000px){.mdash{grid-template-columns:1fr}}
 .mbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 92px;align-items:center;gap:12px;padding:6px 0;font-size:13px}
@@ -723,7 +724,13 @@ function gBody(rows,K){
   const trRows=fr.map(r=>({code:r.code,name:r.name,cust:r.cust,so:sumIdx(r.o),fi:sumIdx(r.f)}))
     .filter(x=>x.so>0||x.fi>0).sort((a,b)=>a.cust.localeCompare(b.cust,'tr')||String(a.code).localeCompare(String(b.code)));
   const tblHTML=`<div style="overflow-x:auto"><table class="cmpt"><tr><th class="l">Malzeme Kodu</th><th class="l">Ürün Adı</th><th class="l">Müşteri Adı</th><th>Aylık Sipariş</th><th>Fiili</th><th>Yüzde Gerçekleşen</th></tr>`+
-    (trRows.map(x=>`<tr><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td class="l">${esc(x.cust)}</td><td>${fq(x.so)}</td><td>${fq(x.fi)}</td><td>${x.so?'%'+(x.fi/x.so*100).toLocaleString('tr-TR',{maximumFractionDigits:1}):'-'}</td></tr>`).join('')||'<tr><td class="l" colspan="6">Bu dönemde veri yok</td></tr>')+'</table></div>';
+    (()=>{if(!trRows.length)return '<tr><td class="l" colspan="6">Bu dönemde veri yok</td></tr>';
+      const yz=(fi,so)=>so?'%'+(fi/so*100).toLocaleString('tr-TR',{maximumFractionDigits:1}):'-';
+      const sat=x=>`<tr><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td class="l">${esc(x.cust)}</td><td>${fq(x.so)}</td><td>${fq(x.fi)}</td><td>${yz(x.fi,x.so)}</td></tr>`;
+      const top=(ad,l,cls)=>{const so=l.reduce((a,x)=>a+x.so,0),fi=l.reduce((a,x)=>a+x.fi,0);return `<tr class="${cls}"><td class="l" colspan="3">${ad}</td><td>${fq(so)}</td><td>${fq(fi)}</td><td>${yz(fi,so)}</td></tr>`};
+      // Birden fazla müşteri varsa her müşterinin altına ara toplam, en alta genel toplam
+      const gr=[];trRows.forEach(x=>{const g=gr[gr.length-1];if(g&&g.c===x.cust)g.l.push(x);else gr.push({c:x.cust,l:[x]})});
+      return (gr.length>1?gr.map(g=>g.l.map(sat).join('')+top(esc(g.c)+' — ara toplam',g.l,'t ara')).join(''):trRows.map(sat).join(''))+top('Genel toplam',trRows,'t')})()+'</table></div>';
   return `<div class="kpis">
     ${kpi('Sipariş — '+per,fq(O),B?O/B*100:0,GC2.light,'Bütçe oranı')}
     ${kpi('Fiili — '+per,fq(F),O?F/O*100:0,GC2.dark,'Sipariş oranı')}
