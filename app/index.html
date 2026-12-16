@@ -219,10 +219,10 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 @keyframes mGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes mRow{from{opacity:0}to{opacity:1}}
 #app[data-play] .mkpi,#app[data-play] .ecard,#app[data-play] .kpi{animation:mIn .45s ease both;animation-delay:calc(var(--i,0)*45ms)}
-#app[data-play]>.card{animation:mRow .35s ease both}
+#app[data-play]>.card{animation:mRow .35s ease backwards}
 #app[data-play] .mbar{animation:mIn .4s ease both;animation-delay:calc(var(--i,0)*40ms)}
 #app[data-play] .yol i{animation:mGrow .8s cubic-bezier(.2,.7,.2,1) both;transform-origin:left;animation-delay:.15s}
-#app[data-play] tr[style*="--i"]{animation:mRow .4s ease both;animation-delay:calc(var(--i,0)*25ms)}
+#app[data-play] tr[style*="--i"]{animation:mRow .4s ease backwards;animation-delay:calc(var(--i,0)*25ms)}
 @media(prefers-reduced-motion:reduce){#app[data-play] *{animation:none!important}.ecard{transition:none}}
 @media print{.ebar,.egrid{display:none!important}}
 /* ⚙ Ayarlar menüsü */
@@ -465,7 +465,11 @@ new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(()=>{navI
 let T='genel',cur=null;
 const fmt=n=>(n||0).toLocaleString('tr-TR',{maximumFractionDigits:0});
 const pct=(a,b)=>b?(a-b)/b*100:null;
-const pc=(a,b)=>{const p=pct(a,b);return p===null?'<td>-</td>':`<td class="${p>0?'pos':p<0?'neg':''}">%${p.toLocaleString('tr-TR',{maximumFractionDigits:1})}</td>`};
+// Fark yüzdesi tek biçimde: +%6,6 (artış) · −%4,2 (düşüş) · %0,0 (değişiklik yok); kartlarda aynı değer ▲/▼ ile gösterilir
+const pcF=p=>{const rd=Math.round(p*10)/10,f=Math.abs(rd).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  return {cls:rd>0?'pos':rd<0?'neg':'',t:(rd>0?'+':rd<0?'−':'')+'%'+f,ti:rd>0?'Artış var':rd<0?'Düşüş var':'Değişiklik yok'}};
+const pcTd=p=>{if(p===null||p===undefined||!isFinite(p))return '<td>-</td>';const x=pcF(p);return `<td class="${x.cls}" title="${x.ti}">${x.t}</td>`};
+const pc=(a,b)=>pcTd(pct(a,b));
 const sum=a=>a.reduce((s,v)=>s+(v||0),0);
 const cname=id=>(S.customers.find(c=>c.id===id)||{}).name||'?';
 const head=(first)=>`<tr>${first}${M().map(m=>`<th>${esc(m)}</th>`).join('')}<th>${N} Ay Toplam</th></tr>`;
@@ -818,7 +822,7 @@ function vDegisim(){
   <p class="hint">${esc(verLabel(A))}  →  ${esc(verLabel(B))}</p>`;
   if(ia===ib)return r+'<p class="hint">Aynı yükleme iki kez seçildi. Farklı iki yükleme seçin.</p></div>';
   r+=`<table><tr><th class="l">Müşteri</th><th class="l">Ay</th><th class="l">Malzeme Kodu</th><th class="l">Ürün</th><th>Önceki</th><th>Yeni</th><th>Fark</th><th>Fark %</th><th class="l">Durum</th></tr>`;
-  rows.forEach(x=>{r+=`<tr><td class="l">${esc(x.cust)}</td><td class="l">${esc(x.ay)}</td><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td>${fq(x.o)}</td><td>${fq(x.n)}</td><td class="${x.d>0?'pos':x.d<0?'neg':''}">${x.d>0?'+':''}${fq(x.d)}</td><td>${x.p===null?'-':'%'+x.p.toLocaleString('tr-TR',{maximumFractionDigits:1})}</td><td class="l">${x.t}</td></tr>`});
+  rows.forEach(x=>{r+=`<tr><td class="l">${esc(x.cust)}</td><td class="l">${esc(x.ay)}</td><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td>${fq(x.o)}</td><td>${fq(x.n)}</td><td class="${x.d>0?'pos':x.d<0?'neg':''}">${x.d>0?'+':''}${fq(x.d)}</td>${pcTd(x.p)}<td class="l">${x.t}</td></tr>`});
   if(!rows.length)r+='<tr><td class="l" colspan="9">Seçilen iki yükleme arasında fark yok.</td></tr>';
   return r+'</table></div>'}
 async function exportDegisim(){
@@ -1275,7 +1279,7 @@ function animPlay(){const a=$('#app');if(!a)return;const k=T+'|'+cur;
   if(k===_pk||!animOn()){a.removeAttribute('data-play');_pk=k;return}_pk=k;a.setAttribute('data-play','1');
   a.querySelectorAll('.mkpi,.kpi').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,14)));
   a.querySelectorAll('.mbar').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,12)));
-  a.querySelectorAll('table').forEach(t=>{[...t.rows].slice(0,24).forEach((r,i)=>r.style.setProperty('--i',i))});
+  a.querySelectorAll('table').forEach(t=>{[...t.rows].filter(r=>!r.querySelector('th')).slice(0,24).forEach((r,i)=>r.style.setProperty('--i',i))});
   a.querySelectorAll('.mkV,.ecard .ev,.kpi .kv').forEach(sayAnim)}
 
 // Seri blokları aç/kapa durumu (oturum boyunca; başlangıçta hepsi kapalı)
