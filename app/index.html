@@ -195,6 +195,15 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 .mcard h3{display:flex;justify-content:space-between;align-items:baseline}.mcard h3 small{font-weight:400;color:var(--mut);font-size:12px}
 }
 #sayfaBaslik{display:none}
+/* Sipariş değişiklikleri */
+tr.dfsat{cursor:pointer}tr.dfsat:hover td{background:var(--th)}tr.dfsat.secili td{background:var(--nv-cur)}
+tr.dl-w td{background:rgba(48,164,108,.10)}tr.dl-e td{background:rgba(224,49,49,.09)}
+.dfrozet{display:inline-block;min-width:20px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:#fde7c2;color:#7a4b00;text-align:center}.dfrozet.w{background:rgba(48,164,108,.18);color:#1e7a45}.dfrozet.e{background:rgba(224,49,49,.15);color:#b02525}
+.dflej{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12.5px;margin-bottom:10px}.dflej i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.dflej i.w,td.dfc.w{background:rgba(48,164,108,.30)}.dflej i.e,td.dfc.e{background:rgba(224,49,49,.26)}.dflej i.up,td.dfc.up{background:rgba(48,164,108,.12)}.dflej i.dn,td.dfc.dn{background:rgba(224,49,49,.10)}
+td.dfc.w.up{background:rgba(48,164,108,.30)}td.dfc.e.dn{background:rgba(224,49,49,.26)}
+table.dfgrid td.dfc{cursor:pointer;line-height:1.2}table.dfgrid td.dfc small{display:block;font-size:11px;color:var(--mut);white-space:nowrap}table.dfgrid td.dfsame{color:var(--mut2)}
+
 /* Üst alan (başlık + düzenleme çubuğu) sayfa kaydırılınca sabit kalır */
 @media screen{header{position:sticky;top:0;z-index:65}#modeBar{position:sticky;top:var(--hh,0px);z-index:64;background:var(--bg)}html{scroll-padding-top:calc(var(--ust,0px) + 8px)}}
 /* Seri blokları: aç / kapa */
@@ -522,7 +531,7 @@ function diffItems(cid,prevItems,curItems,covB){
   keys.forEach(k=>{const a=pm[k],b=cm[k],mks=new Set([...Object.keys(a?a.v:{}),...Object.keys(b?b.v:{})]);
     mks.forEach(mk=>{if(covB&&!covB.has(mk))return;const o=a?(a.v[mk]||0):0,n=b?(b.v[mk]||0):0;if(o===n)return;
       const t=!a?'Yeni ürün':!b?'Kaldırıldı':o===0?'Yeni sipariş':n===0?'Sipariş iptal':'Miktar değişti';
-      const ref=b||a;out.push({cust:cname(cid),mk,ay:mkLabel(mk),name:ref.name,code:ref.code,o,n,d:n-o,p:o?(n-o)/o*100:null,t})})});
+      const ref=b||a;out.push({cid,k,cust:cname(cid),mk,ay:mkLabel(mk),name:ref.name,code:ref.code,o,n,d:n-o,p:o?(n-o)/o*100:null,t})})});
   return out}
 function diffPair(vA,vB){
   const ids=new Set([...Object.keys(vA.data||{}),...Object.keys(vB.data||{})]),all=[];
@@ -810,21 +819,62 @@ function vArsiv(){
     r+=`<tr><td class="l">${esc(cname(cid))}</td><td class="l">${esc(it.name)}</td><td class="l">${esc(it.code)}</td>${vals.map(x=>`<td>${fq(x)}</td>`).join('')}<td><b>${fq(sum(vals))}</b></td></tr>`})});
   return r+'</table></div></div>'}
 
+// Sipariş değişiklikleri (portaldaki Değişiklikler düzeni): filtreler · müşteri özeti · Liste / Tablo
+let DF={c:'',m:'',w:false,v:'liste'};
+function dfUyari(x){return fcBig(x.o,x.n,S.fcEsik??20)?(x.d>0?'w':'e'):''}
 function vDegisim(){
   const vs=versionList();
   if(vs.length<2)return '<div class="card"><p class="hint">Karşılaştırma için en az iki yükleme gerekir. İkinci sipariş yüklemesinden sonra burada görünür.</p></div>';
-  const {ia,ib}=pickPair(vs),A=vs[ia],B=vs[ib];
+  const {ia,ib}=pickPair(vs),A=vs[ia],B=vs[ib],E=S.fcEsik??20;
   const opt=sel=>vs.map((v,i)=>`<option value="${v.id}" ${i===sel?'selected':''}>${esc(verLabel(v))}</option>`).join('');
-  const rows=diffPair(A,B);
-  let r=`<div class="card"><div class="row noprint"><label>1. yükleme: <select onchange="DA=this.value;render()">${opt(ia)}</select></label>
-  <label>2. yükleme: <select onchange="DB=this.value;render()">${opt(ib)}</select></label><button class="pr" onclick="exportDegisim()">Excel'e aktar</button></div>
-  <h3>Sipariş değişiklikleri — yalnızca seçilen iki yükleme arasındaki farklar</h3>
-  <p class="hint">${esc(verLabel(A))}  →  ${esc(verLabel(B))}</p>`;
-  if(ia===ib)return r+'<p class="hint">Aynı yükleme iki kez seçildi. Farklı iki yükleme seçin.</p></div>';
-  r+=`<table><tr><th class="l">Müşteri</th><th class="l">Ay</th><th class="l">Malzeme Kodu</th><th class="l">Ürün</th><th>Önceki</th><th>Yeni</th><th>Fark</th><th>Fark %</th><th class="l">Durum</th></tr>`;
-  rows.forEach(x=>{r+=`<tr><td class="l">${esc(x.cust)}</td><td class="l">${esc(x.ay)}</td><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td>${fq(x.o)}</td><td>${fq(x.n)}</td><td class="${x.d>0?'pos':x.d<0?'neg':''}">${x.d>0?'+':''}${fq(x.d)}</td>${pcTd(x.p)}<td class="l">${x.t}</td></tr>`});
-  if(!rows.length)r+='<tr><td class="l" colspan="9">Seçilen iki yükleme arasında fark yok.</td></tr>';
+  let r=`<div class="card"><div class="row noprint"><label>Önceki yükleme: <select onchange="DA=this.value;render()">${opt(ia)}</select></label>
+  <label>Yeni yükleme: <select onchange="DB=this.value;render()">${opt(ib)}</select></label><button class="pr" onclick="exportDegisim()">Excel'e aktar</button></div>
+  <h3>Sipariş değişiklikleri</h3><p class="hint" style="margin:0">${esc(verLabel(A))}  →  ${esc(verLabel(B))} · yalnızca farklı olan aylar listelenir</p></div>`;
+  if(ia===ib)return r+'<div class="card"><p class="hint">Aynı yükleme iki kez seçildi. Farklı iki yükleme seçin.</p></div>';
+  const tum=diffPair(A,B).map(x=>({...x,l:dfUyari(x)}));
+  const MS=[...new Set(tum.map(x=>x.mk))].sort((a,b)=>mkOrd(a)-mkOrd(b)),CS=[...new Map(tum.map(x=>[x.cid,x.cust])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'tr'));
+  if(DF.c&&!CS.some(([c])=>c===DF.c))DF.c='';if(DF.m&&!MS.includes(DF.m))DF.m='';
+  const f1=tum.filter(x=>(!DF.m||x.mk===DF.m)&&(!DF.w||x.l));   // müşteri özeti: ay ve eşik süzgeci
+  const rows=f1.filter(x=>!DF.c||x.cid===DF.c);
+  r+=`<div class="card noprint"><div class="row" style="margin:0"><label>Müşteri: <select onchange="DF.c=this.value;render()"><option value="">Tüm müşteriler</option>${CS.map(([c,n])=>`<option value="${c}" ${DF.c===c?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>Ay: <select onchange="DF.m=this.value;render()"><option value="">Tüm aylar</option>${MS.map(mk=>`<option value="${mk}" ${DF.m===mk?'selected':''}>${esc(mkLabel(mk))}</option>`).join('')}</select></label>
+  <label><input type="checkbox" ${DF.w?'checked':''} onchange="DF.w=this.checked;render()"> Yalnızca uyarı eşiğini (±%${E}) aşanlar</label>
+  <span class="hint">Eşik, Forecast ekranındaki uyarı eşiğidir.</span></div></div>`;
+  // müşteri özeti
+  const sm=new Map();f1.forEach(x=>{const s=sm.get(x.cid)||{cid:x.cid,cust:x.cust,o:0,n:0,k:new Set(),u:0};s.o+=x.o;s.n+=x.n;s.k.add(x.mk);if(x.l)s.u++;sm.set(x.cid,s)});
+  const sum=[...sm.values()].sort((a,b)=>a.cust.localeCompare(b.cust,'tr'));
+  const fk=d=>`<td class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${fq(d)}</td>`;
+  r+=`<div class="card"><h3>Müşteri özeti <small class="hint" style="font-weight:400">satıra tıklayınca liste o müşteriye göre süzülür</small></h3><table><tr><th class="l">Müşteri</th><th>Önceki toplam</th><th>Yeni toplam</th><th>Fark</th><th>Fark %</th><th>Değişen ay</th><th>Eşik üstü</th></tr>
+  ${sum.map(x=>`<tr class="dfsat${DF.c===x.cid?' secili':''}" onclick="DF.c=DF.c==='${x.cid}'?'':'${x.cid}';render()"><td class="l"><b>${esc(x.cust)}</b></td><td>${fq(x.o)}</td><td>${fq(x.n)}</td>${fk(x.n-x.o)}${pc(x.n,x.o)}<td>${x.k.size}</td><td>${x.u?`<span class="dfrozet">${x.u}</span>`:'0'}</td></tr>`).join('')||'<tr><td class="l" colspan="7">Bu süzgece uyan müşteri yok.</td></tr>'}
+  ${sum.length>1?(()=>{const o=sum.reduce((a,x)=>a+x.o,0),n=sum.reduce((a,x)=>a+x.n,0);return `<tr class="t"><td class="l">Toplam</td><td>${fq(o)}</td><td>${fq(n)}</td>${fk(n-o)}${pc(n,o)}<td>${new Set(f1.map(x=>x.mk)).size}</td><td>${f1.filter(x=>x.l).length}</td></tr>`})():''}</table></div>`;
+  const up=rows.filter(x=>x.d>0).reduce((a,x)=>a+x.d,0),dn=rows.filter(x=>x.d<0).reduce((a,x)=>a+x.d,0);
+  r+=`<div class="row sp noprint" style="justify-content:space-between;margin:4px 0 10px"><span><b>${fmt(rows.length)}</b> değişiklik${DF.m?' · '+esc(mkLabel(DF.m)):''}${DF.c?' · '+esc(cname(DF.c)):''} · artışlar <b class="pos">+${fq(up)}</b> · azalışlar <b class="neg">${fq(dn)}</b> kutu</span>
+  <div class="vseg"><button class="${DF.v==='liste'?'on':''}" onclick="DF.v='liste';render()">Liste</button><button class="${DF.v==='tablo'?'on':''}" onclick="DF.v='tablo';render()">Tablo</button></div></div>`;
+  return r+(DF.v==='tablo'?dfTablo(rows,DF.m?[DF.m]:MS,A,B):dfListe(rows))}
+function dfListe(rows){
+  let r=`<div class="card"><table><tr><th class="l">Müşteri</th><th class="l">Ay</th><th class="l">Malzeme Kodu</th><th class="l">Ürün</th><th>Önceki</th><th>Yeni</th><th>Fark</th><th>Fark %</th><th class="l">Durum</th></tr>`;
+  rows.slice(0,3000).forEach(x=>{r+=`<tr class="dfsat${x.l?' dl-'+x.l:''}" title="Müşteri sayfasını aç" onclick="pickCust('${x.cid}')"><td class="l">${esc(x.cust)}</td><td class="l">${esc(x.ay)}</td><td class="l">${esc(x.code)}</td><td class="l">${esc(x.name)}</td><td>${fq(x.o)}</td><td>${fq(x.n)}</td><td class="${x.d>0?'pos':x.d<0?'neg':''}">${x.d>0?'+':''}${fq(x.d)}</td>${pcTd(x.p)}<td class="l">${x.t}${x.l?` <span class="dfrozet ${x.l}">uyarı</span>`:''}</td></tr>`});
+  if(!rows.length)r+='<tr><td class="l" colspan="9">Bu süzgece uyan değişiklik yok.</td></tr>';
+  if(rows.length>3000)r+=`<tr><td class="l" colspan="9">İlk 3000 satır gösteriliyor; tamamı için Excel'e aktarın.</td></tr>`;
   return r+'</table></div>'}
+// Tablo: ürün × ay; değişen hücrede yeni miktar, altında önceki · fark
+function dfTablo(rows,cols,A,B){
+  if(!rows.length)return '<div class="card"><p class="hint" style="margin:0">Bu süzgece uyan değişiklik yok.</p></div>';
+  const ch=new Map(rows.map(x=>[x.cid+'|'+x.k+'|'+x.mk,x])),keys=[...new Map(rows.map(x=>[x.cid+'|'+x.k,x])).values()].sort((a,b)=>a.cust.localeCompare(b.cust,'tr')||String(a.name).localeCompare(String(b.name),'tr'));
+  const tek=new Set(keys.map(x=>x.cid)).size===1;
+  const am={},bm={},g=(V,M,cid)=>M[cid]||(M[cid]=agg((V.data||{})[cid]));
+  const yeni=(cid,k,mk)=>{const e=g(B,bm,cid)[k];return e?(+e.v[mk]||0):0},onc=(cid,k,mk)=>{const e=g(A,am,cid)[k];return e?(+e.v[mk]||0):0};
+  const tot=cols.map(()=>[0,0]);
+  let h=`<div class="card"><div class="dflej"><span><i class="w"></i>Artış (eşik üstü)</span><span><i class="e"></i>Azalış / iptal (eşik üstü)</span><span><i class="up"></i>Artış</span><span><i class="dn"></i>Azalış</span><span class="hint">Küçük rakam: önceki yükleme · fark. Hücreye tıklayınca müşteri sayfası açılır.</span></div>
+  <table class="dfgrid"><tr><th class="l">${tek?'Ürün':'Müşteri / ürün'}</th>${cols.map(mk=>`<th>${esc(mkLabel(mk))}</th>`).join('')}</tr>`;
+  keys.slice(0,600).forEach(k=>{h+=`<tr><td class="l">${tek?'':`<small class="hint">${esc(k.cust)}</small><br>`}<b>${esc(k.name)}</b> <small class="hint">${esc(k.code)}</small></td>`;
+    cols.forEach((mk,j)=>{const x=ch.get(k.cid+'|'+k.k+'|'+mk),n=yeni(k.cid,k.k,mk),o=onc(k.cid,k.k,mk);tot[j][0]+=o;tot[j][1]+=n;
+      if(!x){h+=`<td class="dfsame">${n?fq(n):''}</td>`;return}
+      h+=`<td class="dfc ${x.l||''} ${x.d>0?'up':'dn'}" title="${esc(k.name)} · ${esc(mkLabel(mk))}: ${fq(x.o)} → ${fq(x.n)}" onclick="pickCust('${k.cid}')"><b>${fq(x.n)}</b><small>${fq(x.o)} · <span class="${x.d>0?'pos':'neg'}">${x.d>0?'+':''}${fq(x.d)}</span></small></td>`});
+    h+='</tr>'});
+  h+=`<tr class="t"><td class="l">Toplam (gösterilen ürünler)</td>${tot.map(([o,n])=>`<td>${fq(n)}<small style="display:block;font-weight:400" class="${n-o>0?'pos':n-o<0?'neg':''}">${n-o>0?'+':''}${fq(n-o)}</small></td>`).join('')}</tr></table>`;
+  if(keys.length>600)h+='<p class="hint">İlk 600 ürün gösteriliyor; daraltmak için müşteri ya da ay seçin.</p>';
+  return h+'</div>'}
 async function exportDegisim(){
   if(!window.ExcelJS)return alert('Excel kütüphanesi yüklenemedi.');
   const vs=versionList();if(vs.length<2)return alert('Karşılaştırma için en az iki yükleme gerekir.');
