@@ -203,6 +203,7 @@ tr.dl-w td{background:rgba(48,164,108,.10)}tr.dl-e td{background:rgba(224,49,49,
 .dflej i.w,td.dfc.w{background:rgba(48,164,108,.30)}.dflej i.e,td.dfc.e{background:rgba(224,49,49,.26)}.dflej i.up,td.dfc.up{background:rgba(48,164,108,.12)}.dflej i.dn,td.dfc.dn{background:rgba(224,49,49,.10)}
 td.dfc.w.up{background:rgba(48,164,108,.30)}td.dfc.e.dn{background:rgba(224,49,49,.26)}
 table.dfgrid td.dfc{cursor:pointer;line-height:1.2}table.dfgrid td.dfc small{display:block;font-size:11px;color:var(--mut);white-space:nowrap}table.dfgrid td.dfsame{color:var(--mut2)}
+table.dfgrid .dftop{border-left:2px solid var(--bd);background:var(--th);line-height:1.2;white-space:nowrap}table.dfgrid td.dftop small{display:block;font-size:11px;font-weight:400;color:var(--mut)}
 
 /* Üst alan (başlık + düzenleme çubuğu) sayfa kaydırılınca sabit kalır */
 @media screen{header{position:sticky;top:0;z-index:65}#modeBar{position:sticky;top:var(--hh,0px);z-index:64;background:var(--bg)}html{scroll-padding-top:calc(var(--ust,0px) + 8px)}}
@@ -866,13 +867,14 @@ function dfTablo(rows,cols,A,B){
   const yeni=(cid,k,mk)=>{const e=g(B,bm,cid)[k];return e?(+e.v[mk]||0):0},onc=(cid,k,mk)=>{const e=g(A,am,cid)[k];return e?(+e.v[mk]||0):0};
   const tot=cols.map(()=>[0,0]);
   let h=`<div class="card"><div class="dflej"><span><i class="w"></i>Artış (eşik üstü)</span><span><i class="e"></i>Azalış / iptal (eşik üstü)</span><span><i class="up"></i>Artış</span><span><i class="dn"></i>Azalış</span><span class="hint">Küçük rakam: önceki yükleme · fark. Hücreye tıklayınca müşteri sayfası açılır.</span></div>
-  <table class="dfgrid"><tr><th class="l">${tek?'Ürün':'Müşteri / ürün'}</th>${cols.map(mk=>`<th>${esc(mkLabel(mk))}</th>`).join('')}</tr>`;
-  keys.slice(0,600).forEach(k=>{h+=`<tr><td class="l">${tek?'':`<small class="hint">${esc(k.cust)}</small><br>`}<b>${esc(k.name)}</b> <small class="hint">${esc(k.code)}</small></td>`;
-    cols.forEach((mk,j)=>{const x=ch.get(k.cid+'|'+k.k+'|'+mk),n=yeni(k.cid,k.k,mk),o=onc(k.cid,k.k,mk);tot[j][0]+=o;tot[j][1]+=n;
+  <table class="dfgrid"><tr><th class="l">${tek?'Ürün':'Müşteri / ürün'}</th>${cols.map(mk=>`<th>${esc(mkLabel(mk))}</th>`).join('')}<th class="dftop">Toplam</th></tr>`;
+  const topTd=(o,n)=>{const d=n-o,p=o?pcF(d/o*100):null;return `<td class="dftop" title="Önceki: ${fq(o)} → Yeni: ${fq(n)}"><b>${fq(n)}</b><small>${fq(o)} · <span class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${fq(d)}</span>${p&&d?` · <span class="${p.cls}">${p.t}</span>`:''}</small></td>`};
+  keys.slice(0,600).forEach(k=>{let so=0,sn=0;h+=`<tr><td class="l">${tek?'':`<small class="hint">${esc(k.cust)}</small><br>`}<b>${esc(k.name)}</b> <small class="hint">${esc(k.code)}</small></td>`;
+    cols.forEach((mk,j)=>{const x=ch.get(k.cid+'|'+k.k+'|'+mk),n=yeni(k.cid,k.k,mk),o=onc(k.cid,k.k,mk);tot[j][0]+=o;tot[j][1]+=n;so+=o;sn+=n;
       if(!x){h+=`<td class="dfsame">${n?fq(n):''}</td>`;return}
       h+=`<td class="dfc ${x.l||''} ${x.d>0?'up':'dn'}" title="${esc(k.name)} · ${esc(mkLabel(mk))}: ${fq(x.o)} → ${fq(x.n)}" onclick="pickCust('${k.cid}')"><b>${fq(x.n)}</b><small>${fq(x.o)} · <span class="${x.d>0?'pos':'neg'}">${x.d>0?'+':''}${fq(x.d)}</span></small></td>`});
-    h+='</tr>'});
-  h+=`<tr class="t"><td class="l">Toplam (gösterilen ürünler)</td>${tot.map(([o,n])=>`<td>${fq(n)}<small style="display:block;font-weight:400" class="${n-o>0?'pos':n-o<0?'neg':''}">${n-o>0?'+':''}${fq(n-o)}</small></td>`).join('')}</tr></table>`;
+    h+=topTd(so,sn)+'</tr>'});
+  h+=`<tr class="t"><td class="l">Toplam (gösterilen ürünler)</td>${tot.map(([o,n])=>`<td>${fq(n)}<small style="display:block;font-weight:400" class="${n-o>0?'pos':n-o<0?'neg':''}">${n-o>0?'+':''}${fq(n-o)}</small></td>`).join('')}${topTd(tot.reduce((t,x)=>t+x[0],0),tot.reduce((t,x)=>t+x[1],0))}</tr></table>`;
   if(keys.length>600)h+='<p class="hint">İlk 600 ürün gösteriliyor; daraltmak için müşteri ya da ay seçin.</p>';
   return h+'</div>'}
 async function exportDegisim(){
