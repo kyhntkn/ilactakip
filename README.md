@@ -61,7 +61,6 @@ Sipariş / bütçe / fiili takibi, raporlar ve Excel çıktıları aynen çalı�
 3. Depoda **Actions → "Uygulamayı derle" → Run workflow** deyin. (Yaklaşık 5–10 dk.)
 4. İş bitince çalıştırma sayfasının altındaki **Artifacts** bölümünden indirin:
    - `uygulama-windows-latest` → `SiparisTakipSistemi-Kurulum-1.1.0.exe` (kurulum) ve `SiparisTakipSistemi-Tasinabilir-1.1.0.exe`
-   - `uygulama-macos-latest` → `.dmg`, `uygulama-ubuntu-latest` → `.AppImage`  (yalnızca Windows lazımsa diğerlerini yok sayın)
 5. Alternatif: `git tag v1.1.0 && git push --tags` → derleme bitince dosyalar **Releases** sayfasına da eklenir.
 
 > Windows'ta ilk çalıştırmada "SmartScreen" uyarısı çıkabilir (program imzasız): *Ek bilgi → Yine de çalıştır*.
@@ -75,11 +74,9 @@ npm test         # çok kullanıcılı kayıt/kilit senaryolarını dener (Elect
 npm run dist:win # Windows kurulum dosyasını dist/ klasörüne üretir
 ```
 
-## Microsoft Store sürümü
-- Derleme, kurulum dosyası ve taşınabilir exe'nin yanında Store paketini de üretir: `SiparisTakipSistemi-Store-<sürüm>.appx` (Store'daki adı **Sipariş Takip Sistemi**). Bu dosya Partner Center'a yüklenir; imzalama Microsoft tarafından yapılır.
-- Paket kimliği (`package.json` → `build.appx`): `KayhanTEKN.SipariTakipSistemi`, yayıncı `CN=A94C9337-5C18-44C3-9DCE-433C130AD6A2` (Kayhan TEKİN). Simgeler `build/appx/` altındadır (mevcut logodan üretildi).
-- Store sürümü ilk açılışta, bilgisayarda kurulum dosyasıyla yüklenmiş eski sürümün **ortak klasör ayarını** ve yönetici imza bilgisini otomatik alır; doğrudan giriş ekranı açılır. Bulamazsa giriş ekranında **Ortak klasörü seç…** ile aynı klasör seçilir — yeni yönetici oluşturulmaz, mevcut hesaplarla girilir.
-- Store paketi güncellemelerini Store yapar; kurulum dosyasıyla yüklenmiş eski sürüm, Store sürümü kurulduktan sonra kaldırılabilir.
+## Microsoft Store sürümünden geçiş
+- Program artık yalnızca Windows için, kurulum dosyası ve taşınabilir exe olarak dağıtılır; Microsoft Store paketi üretilmez.
+- Store sürümü kullanılmış bir bilgisayara kurulum dosyası yüklenince, program ilk açılışta Store sürümünün **ortak klasör ayarını** alır (Store sürümü henüz kaldırılmadıysa). Bulamazsa giriş ekranında **Ortak klasörü seç…** ile aynı klasör seçilir; yeni yönetici oluşturulmaz.
 
 ## Eski verileri taşımak
 Eski tarayıcı sürümünden alınmış bir **JSON yedeğini**, masaüstü programında yönetici olarak **Yedek / Rapor → Yedekten geri yükle** ile seçin. Bundan sonrası otomatik ve şifreli kaydedilir.
