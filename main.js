@@ -140,21 +140,23 @@ const h = fn => async (_e, ...a) => { try { return await fn(...a); } catch (e) {
 const yetki = (cond, msg) => { if (!cond) { const e = new Error(msg || 'Bu işlem için yönetici yetkisi gerekir.'); e.code = 'yetki'; throw e; } };
 const yonetici = () => yetki(store && auth.yonetici());
 
-// Microsoft Store (MSIX) sürümü: ilk açılışta, bu bilgisayarda kurulum dosyasıyla yüklenmiş eski sürümün ayarlarını al.
-// Alınanlar: ortak klasör yolu, sabitlenen yönetici imza anahtarı, çevrimdışı giriş için kullanıcı dosyası kopyası.
-// (Şifre ya da veri anahtarı yoktur.) Bulunamazsa ya da okunamazsa giriş ekranı her zamanki gibi ortak klasörü sorar.
+// Eski Microsoft Store (MSIX) sürümünden geçiş: bu bilgisayarda Store sürümü kullanıldıysa ve kurulum dosyasıyla
+// yüklenen bu sürüm ilk kez açılıyorsa, Store sürümünün ayarlarını al (ortak klasör yolu, sabitlenen yönetici imza anahtarı,
+// çevrimdışı giriş için kullanıcı dosyası kopyası). Şifre ya da veri anahtarı yoktur. Bulunamazsa giriş ekranı ortak klasörü sorar.
 function storeGecis() {
   try {
-    if (!process.windowsStore) return;
-    const ud = userDir(), hedef = path.join(ud, 'ayarlar.json');
-    if (require('fs').existsSync(hedef)) return;
-    const fs0 = require('fs'), adaylar = [path.join(process.env.APPDATA || '', 'İlaç Sipariş Takip'), path.join(process.env.APPDATA || '', 'ilac-siparis-takip')];
-    for (const eski of adaylar) {
+    if (process.platform !== 'win32' || process.windowsStore) return;
+    const fs0 = require('fs'), ud = userDir(), hedef = path.join(ud, 'ayarlar.json');
+    if (fs0.existsSync(hedef)) return;
+    const pk = path.join(process.env.LOCALAPPDATA || '', 'Packages');
+    let paketler = []; try { paketler = fs0.readdirSync(pk).filter(n => /^KayhanTEKN\.SipariTakipSistemi_/i.test(n)); } catch (e) { return; }
+    for (const n of paketler) {
+      const eski = path.join(pk, n, 'LocalCache', 'Roaming', path.basename(ud));
       let o; try { o = JSON.parse(fs0.readFileSync(path.join(eski, 'ayarlar.json'), 'utf8')); } catch (e) { continue; }
       const yeni = {}; if (o.sharedDir) yeni.sharedDir = o.sharedDir; if (o.pins) yeni.pins = o.pins;
       fs0.mkdirSync(ud, { recursive: true });
       fs0.writeFileSync(hedef, JSON.stringify(yeni, null, 1));
-      for (const n of fs0.readdirSync(eski)) if (/^kullanicilar_kopya_.*\.json$/.test(n)) { try { fs0.copyFileSync(path.join(eski, n), path.join(ud, n)); } catch (e) {} }
+      for (const f of fs0.readdirSync(eski)) if (/^kullanicilar_kopya_.*\.json$/.test(f)) { try { fs0.copyFileSync(path.join(eski, f), path.join(ud, f)); } catch (e) {} }
       return;
     }
   } catch (e) { /* geçiş yapılamadı: kullanıcı ortak klasörü kendisi seçer */ }
