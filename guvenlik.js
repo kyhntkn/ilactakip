@@ -469,9 +469,16 @@ function createAuth({ userDir, identityHost } = {}) {
     durum, oturum, klasorSec, yerelKullan, kurulum, kurulumKoduAl, giris, kurtarmaGiris, cikis, dogrula, sifreDegistir,
     liste, ekle, sifreSifirla, rolDegistir, sil, kurtarmaYenile, yenile, klasorHazirla, sirketAl, sirketKaydet, crypt,
     yonetici: () => !!(ses && ses.rol === 'yonetici'), izleyici: () => !!(ses && ses.rol === 'izleyici'),
-    kimlik: () => ses ? { user: ses.u, host, by: (ses.kurtarma ? 'kurtarma' : ses.u) + '@' + host } : null,
+    kimlik: () => ses ? { user: ses.u, host, by: (ses.kurtarma ? 'kurtarma' : ses.u) + '@' + host, ad: ses.ad || ses.u } : null,
+    // Program güncellemesi: yönetici, ortak klasöre koyduğu kurulum dosyasının bilgisini kendi imza anahtarıyla imzalar;
+    // diğer bilgisayarlar bu imzayı sabitlenmiş yönetici anahtarıyla doğrulamadan güncellemeyi çalıştırmaz.
+    guncellemeImzala: o => { if (!ses || ses.rol !== 'yonetici' || !ses.adminPriv) throw new GirisHatasi('Bu işlem için yönetici yetkisi gerekir.', 'yetki');
+      return b64(crypto.sign(null, Buffer.from(guncellemeMetni(o)), ses.adminPriv)); },
+    guncellemeDogrula: async o => { try { const c = await cfgRead(), pub = (c.pins || {})[pinKey(c)];
+      if (!pub || !o || !o.sig) return false; return crypto.verify(null, Buffer.from(guncellemeMetni(o)), pubKey(pub), unb(o.sig)); } catch (e) { return false; } },
     paths: { CFG, dataDir }
   };
 }
 
+const guncellemeMetni = o => JSON.stringify(['ilac-siparis-guncelleme', o.surum, o.dosya, o.sha256, o.boyut, o.notlar || '', o.yukleyen || '', o.at || '']);
 module.exports = { createAuth, GirisHatasi, ROLLER, KR_NAME, verifyKr, kodNorm };

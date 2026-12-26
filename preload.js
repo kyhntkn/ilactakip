@@ -18,6 +18,10 @@ ipcRenderer.on('app:flush', async () => {
 });
 ipcRenderer.on('app:saveNow', () => { if (saveNowCb) saveNowCb(); });
 let sirketCb = null;
+let bolumCb = null, bolumBuf = [];
+ipcRenderer.on('bolum', (_e, p) => { if (bolumCb) bolumCb(p); else bolumBuf.push(p); });
+let gunCb = null, gunSon = null;
+ipcRenderer.on('guncelleme', (_e, g) => { gunSon = g; if (gunCb) gunCb(g); });
 ipcRenderer.on('sirket', () => { if (sirketCb) sirketCb(); });
 
 const inv = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
@@ -71,5 +75,16 @@ contextBridge.exposeInMainWorld('desktop', {
   // şirket bilgileri
   sirketAl: () => inv('sirket:al'),
   sirketKaydet: o => inv('sirket:kaydet', o),
-  onSirket: cb => { sirketCb = cb; }
+  onSirket: cb => { sirketCb = cb; },
+  // bölüm düzenleme ve kim çevrimiçi
+  bolumAl: b => inv('bolum:al', b),
+  bolumBirak: b => inv('bolum:birak', b),
+  bolumIste: b => inv('bolum:iste', b),
+  sayfa: s => ipcRenderer.send('oturum:sayfa', s),
+  onBolum: cb => { bolumCb = cb; const l = bolumBuf; bolumBuf = []; l.forEach(cb); },
+  // program güncellemesi
+  onGuncelleme: cb => { gunCb = cb; if (gunSon) cb(gunSon); },
+  guncelle: zaman => inv('gun:uygula', zaman),
+  guncellemeYayinla: notlar => inv('gun:yayinla', notlar),
+  guncellemeDurum: () => inv('gun:durum')
 });
