@@ -11,6 +11,9 @@
 //   siparis_verileri_ortak.json  asıl veri (sürüm no + SHA-256 sağlama ile)
 //   siparis_kilit.json           düzenleme kilidi (kim, hangi bilgisayar; ~15 sn'de bir tazelenir)
 //   siparis_istek.json           "düzenleme hakkını iste" isteği
+//   siparis_kilit_<bölüm>.json   bölüm kilidi (Fatura Girişi, Forecast): genel düzenleyiciden ayrı biri yalnızca o bölümü düzenler
+//   siparis_bolum_<bölüm>.json   bölüm düzenleyicisinin o bölüme ait verisi (şifreli); genel düzenleyici bunu asıl veriye katar ve kaydeder
+//   oturumlar/                   açık oturumlar (kim, hangi sayfada; ~15 sn'de bir tazelenir) — "kim çevrimiçi" için
 //   kayit_defteri.txt            kim, ne zaman kaydetti / düzenlemeyi aldı-bıraktı
 //   yedekler/                    sürüm, günlük ve çakışma yedekleri (JSON) + günlük SQL yedeği (sql_gunluk_YYYYAAGG.db)
 const fs = require('fs');
@@ -27,6 +30,16 @@ const SHARED_NAME = SHARED_NAME_PLAIN;
 const LOCK_NAME = 'siparis_kilit.json';
 const REQ_NAME = 'siparis_istek.json';
 const LOG_NAME = 'kayit_defteri.txt';
+// Bölümler: genel düzenleme hakkı (siparis_kilit.json) bir kişidedir ve asıl veri dosyasına yalnızca o yazar.
+// Başka biri bir bölümün kilidini alırsa o bölümün anahtarlarını kendi bölüm dosyasına yazar; genel düzenleyici bunları
+// asıl veriye katıp kaydeder. Böylece ortak veri dosyasına hep tek kişi yazar (çakışma olmaz), ama iki kişi aynı anda çalışabilir.
+const BOLUMLER = { fatura: ['series', 'actual'], forecast: ['fc', 'fcEsik'] };
+const BOLUM_SEKME = { fatura: ['fatura', 'manuel', 'sil'], forecast: ['forecast'] };
+const BOLUM_AD = { genel: 'Genel düzenleme', fatura: 'Fatura Girişi', forecast: 'Forecast' };
+const bKilit = b => 'siparis_kilit_' + b + '.json';
+const bDosya = b => 'siparis_bolum_' + b + '.json';
+const OTURUM_DIR = 'oturumlar';
+const IDDIA_MS = 120000;   // genel düzenleyici bir bölüm sekmesinden ayrıldıktan sonra o bölüm bu süre onda sayılır
 
 const DEFAULT_T = {
   op: 8000,           // tek bir ortak alan işlemi için zaman aşımı
@@ -35,6 +48,8 @@ const DEFAULT_T = {
   stale: 90000,       // bu kadar süre tazelenmeyen kilit "terk edilmiş" sayılır
   reqAnswer: 120000,  // düzenleme isteğine cevap verilmezse kilit bu süre sonra bırakılır
   reqMaxAge: 300000,  // bundan eski istekler yok sayılır
+  pres: 15000,        // oturum (kim çevrimiçi) tazeleme sıklığı
+  presOld: 60000,     // bu kadar süre tazelenmeyen oturum çevrimdışı sayılır
   bakEvery: 10 * 60 * 1000,
   dbEvery: 60 * 60 * 1000   // günlük SQL (.db) yedeği en fazla saatte bir yenilenir
 };
@@ -116,7 +131,7 @@ async function readEnv(file, crypt = null, allowPlain) {
   return parseEnv(text, mtime, crypt, allowPlain);
 }
 
-function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null, hazirlik = null }) {
+function createStore({ userDir, msgBox, notify, pushData, pushBolum, flushRenderer, timing, identity, crypt = null, canEdit = true, islem = null, hazirlik = null }) {
   const T = { ...DEFAULT_T, ...(timing || {}) };
   const me = identity || ident();
   const session = crypto.randomUUID();
@@ -129,13 +144,15 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   const CFG = path.join(userDir, 'ayarlar.json');
   flushRenderer = flushRenderer || (async () => {});
   pushData = pushData || (() => {});
+  pushBolum = pushBolum || (() => {});
 
   // pending: ortak alana henüz yazılamamış yerel değişiklik var. baseId: bu değişikliğin dayandığı ortak sürüm.
   let cfg = { sharedDir: null, sharedId: null, pending: null };
   const st = {
     mode: 'local', env: null, err: null, notice: null,
     shared: { state: 'off', at: null }, lock: null, req: null,
-    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastShDb: 0, lastLocDb: 0, lastBeat: 0, beatNo: 0, prompting: false
+    lastStat: null, corrupt: 0, myIds: new Set(), configuring: false, lastShBak: 0, lastLocBak: 0, lastShDb: 0, lastLocDb: 0, lastBeat: 0, beatNo: 0, prompting: false,
+    bolum: {}, bolumDis: {}, sayfa: '', sayfaAt: {}, online: [], lastPres: 0, eskiDuzenleyici: null
   };
   let epoch = 1, q = Promise.resolve(), timer = null, polling = false, stopped = false, latestJson = null, forceNext = false;
 
@@ -155,8 +172,28 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     mode: st.mode, err: st.err, notice: st.notice, pending: !!cfg.pending,
     lastSavedAt: st.env ? st.env.meta.savedAt : null, savedBy: st.env ? st.env.meta.savedBy : null, rev: st.env ? st.env.meta.rev : null,
     shared: { enabled: !!cfg.sharedDir, state: cfg.sharedDir ? st.shared.state : 'off', at: st.shared.at, dir: cfg.sharedDir },
-    lock: st.lock, req: st.req, me: me.by
+    lock: st.lock, req: st.req, me: me.by,
+    bolum: bolumDurum(), sahip: sahipList(), online: st.online, bolumAd: BOLUM_AD
   });
+  // Hangi bölümleri düzenleyebilirim? genel: asıl veri; fatura/forecast: o bölümün anahtarları
+  function sahipList() {
+    if (!canEdit) return [];
+    if (!cfg.sharedDir) return st.mode === 'view' ? [] : ['genel', ...Object.keys(BOLUMLER)];
+    if (st.mode === 'edit') return ['genel', ...Object.keys(BOLUMLER).filter(b => !(st.bolumDis[b] && st.bolumDis[b].by && !st.bolumDis[b].stale))];
+    return Object.keys(st.bolum);
+  }
+  function bolumDurum() {
+    const o = {};
+    for (const b of Object.keys(BOLUMLER)) {
+      if (st.bolum[b]) o[b] = { mine: true, since: st.bolum[b].since };
+      else if (st.bolumDis[b] && st.bolumDis[b].by && !st.bolumDis[b].stale) o[b] = { by: st.bolumDis[b].by, ad: st.bolumDis[b].ad, since: st.bolumDis[b].since };
+      else if (st.mode === 'edit') o[b] = { genel: true };   // genel düzenleyicide
+      else if (st.lock && st.lock.by && (st.lock.iddia || []).includes(b)) o[b] = { by: st.lock.by, ad: st.lock.ad, genel: true, iddia: true };
+      else if (st.lock && st.lock.by) o[b] = { by: st.lock.by, ad: st.lock.ad, genel: true, bos: true };
+      else o[b] = { free: true };
+    }
+    return o;
+  }
   const push = () => { try { notify(status()); } catch (e) {} };
   const setShared = (state, extra) => { st.shared = { ...st.shared, state, ...(extra || {}) }; };
 
@@ -267,30 +304,36 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   }
 
   // ---------- kilit ----------
-  async function readLock() {
+  async function readLock(name = LOCK_NAME) {
     let text, s;
-    try { [text, s] = await op(Promise.all([fsp.readFile(S(LOCK_NAME), 'utf8'), fsp.stat(S(LOCK_NAME))])); }
+    try { [text, s] = await op(Promise.all([fsp.readFile(S(name), 'utf8'), fsp.stat(S(name))])); }
     catch (e) { if (e.code === 'ENOENT') { await reachable(); return null; } throw e; }
     try { return { ...JSON.parse(text), mtimeMs: s.mtimeMs }; }
     catch (e) { return { busy: true, mtimeMs: s.mtimeMs }; } // tam o an yazılıyor
   }
   // Sunucunun saatini öğren: küçük bir dosya yaz, değişiklik zamanına bak.
   // Böylece bilgisayar saatleri farklı olsa da "kilit ne kadar süredir tazelenmedi" doğru hesaplanır.
+  let saat = null;   // { yerel, sunucu }: aynı kontrol turunda tekrar tekrar dosya yazılmasın (1 sn geçerli)
   async function serverNow() {
+    if (saat && Date.now() - saat.yerel < 1000) return saat.sunucu + (Date.now() - saat.yerel);
     const f = S('.saat_' + session.slice(0, 8));
     await op(fsp.writeFile(f, String(Date.now())));
-    return (await op(fsp.stat(f))).mtimeMs;
+    const m = (await op(fsp.stat(f))).mtimeMs;
+    saat = { yerel: Date.now(), sunucu: m };
+    return m;
   }
-  async function lockState() {
-    const lk = await readLock();
+  async function lockState(name = LOCK_NAME) {
+    const lk = await readLock(name);
     if (!lk) return { free: true };
     if (lk.session === session) return { mine: true };
     const age = Math.max(0, (await serverNow()) - lk.mtimeMs);
-    return { by: lk.by || '?', since: lk.since || null, ageMs: age, stale: !lk.busy && age > T.stale,
-      sameMe: lk.user === me.user && lk.host === me.host, busy: !!lk.busy };
+    return { by: lk.by || '?', ad: lk.ad || null, since: lk.since || null, ageMs: age, stale: !lk.busy && age > T.stale,
+      sameMe: lk.user === me.user && lk.host === me.host, busy: !!lk.busy, bolumlu: !!lk.bolumlu, iddia: lk.iddia || [] };
   }
-  const lockText = () => JSON.stringify({ format: 'ilac-siparis-kilit', session, by: me.by, user: me.user, host: me.host, pid: process.pid,
-    since: st.lockSince, beat: ++st.beatNo, at: new Date().toISOString() });
+  // Genel düzenleyicinin son 2 dakikada açtığı bölüm sekmeleri: o bölümler başkasına verilmez (aynı anda iki kişi aynı bölümde çalışmasın)
+  const iddia = () => Object.keys(BOLUMLER).filter(b => BOLUM_SEKME[b].includes(st.sayfa) || Date.now() - (st.sayfaAt[b] || 0) < IDDIA_MS);
+  const lockText = () => JSON.stringify({ format: 'ilac-siparis-kilit', session, by: me.by, ad: me.ad || null, user: me.user, host: me.host, pid: process.pid,
+    since: st.lockSince, beat: ++st.beatNo, at: new Date().toISOString(), bolumlu: true, iddia: iddia() });
 
   async function tryCreateLock() {
     if (st.mode !== 'edit' || !st.lockSince) st.lockSince = new Date().toISOString();
@@ -324,6 +367,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     // En güncel veriyi al; bekleyen yerel değişiklik varsa uygunsa gönder, değilse ayrı kopyaya al
     const cur = await readShared().catch(e => { if (e.corrupt) return { corrupt: e }; throw e; });
     st.lastStat = await statShared();
+    if (Object.keys(st.bolum).length) { await bolumdenGenele(cur); return true; }
     if (cfg.pending) {
       if (!cur || cur.corrupt || cur.meta.id === cfg.pending.baseId) await pushPending();
       else { await conflictCopy('Siz ortak alana bağlı değilken başka biri veriyi değiştirmiş.'); await adopt(cur); }
@@ -377,9 +421,10 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     if (st.prompting) return;
     const r = await readReq();
     if (!r || r.session === session || r.state !== 'bekliyor') return;
+    if (r.bolum && !st.bolum[r.bolum]) return;   // bir bölüm için istek: o bölümün düzenleyicisine
     if ((await serverNow()) - r.mtimeMs > T.reqMaxAge) return;
     st.prompting = true;
-    promptRelease(r).finally(() => { st.prompting = false; });
+    (r.bolum ? promptReleaseBolum(r) : promptRelease(r)).finally(() => { st.prompting = false; });
   }
   async function promptRelease(r) {
     const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -459,6 +504,10 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
     // İşlem kaydı: bir önceki kayda göre ne değişti (yalnızca bu bilgisayardan yapılan kayıtlar)
     if (islem && islem.veriKaydi) { try { islem.veriKaydi(st.env ? st.env.json : null, json); } catch (e) {} }
     st.err = null; st.env = env;
+    if (cfg.sharedDir && st.mode === 'view' && Object.keys(st.bolum).length) {
+      for (const b of Object.keys(st.bolum)) await bolumYaz(b, json);
+      push(); return status();
+    }
     if (cfg.sharedDir) {
       if (!cfg.pending) { cfg.pending = { baseId: cfg.sharedId }; await saveCfg(); }
       await pushPending();
@@ -469,7 +518,7 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   function save(json, ep) {
     if (!canEdit) return Promise.resolve({ ...status(), rejected: true });
     if (ep !== epoch) return Promise.resolve({ ...status(), stale: true });
-    if (st.mode === 'view') return Promise.resolve({ ...status(), rejected: true });
+    if (st.mode === 'view' && !Object.keys(st.bolum).length) return Promise.resolve({ ...status(), rejected: true });
     latestJson = json; // art arda gelen kayıtlar birleştirilir, en son hâl yazılır
     return queue(doSave);
   }
@@ -504,6 +553,13 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
         if (cfg.pending) await pushPending();
         if (st.mode === 'edit' && Date.now() - st.lastBeat >= T.beat) await heartbeat();
         if (st.mode === 'edit') await checkRequestAsEditor();
+        if (st.mode === 'edit') await bolumleriTopla();
+      }
+      if (st.mode === 'view' && Object.keys(st.bolum).length) await bolumNobet();
+      if (st.mode === 'view' && canEdit) for (const b of Object.keys(BOLUMLER)) {
+        if (st.bolum[b]) { st.bolumDis[b] = null; continue; }
+        const bl = await lockState(bKilit(b)).catch(() => null);
+        if (bl) st.bolumDis[b] = bl.free || bl.mine ? null : { by: bl.by, ad: bl.ad, since: bl.since, stale: bl.stale };
       }
       if (st.mode === 'view') {
         const ls = await lockState();
@@ -517,19 +573,208 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
         } else if (myReq && rAge > T.reqMaxAge + T.reqAnswer) {
           st.req = null; await op(fsp.unlink(S(REQ_NAME))).catch(() => {});
         }
-        if (ls.free) {
-          const reservedFor = r && !myReq && r.state !== 'reddedildi' && rAge < 60000 ? r.by : null;
-          if (myReq && r.state !== 'reddedildi') { await acquire(false); }
+        if (myReq && r.bolum && r.state !== 'reddedildi') {           // bölüm isteğimiz: bölüm boşalınca al
+          const bl = await lockState(bKilit(r.bolum));
+          if (bl.free || bl.stale) { await op(fsp.unlink(S(REQ_NAME))).catch(() => {}); st.req = null; await bolumAlIc(r.bolum, true); }
+        }
+        if (ls.free && Object.keys(st.bolum).length) { await acquire(false); }   // bölüm düzenleyicisi: genel boşalınca genel düzenleyici olur
+        else if (ls.free) {
+          const reservedFor = r && !myReq && !r.bolum && r.state !== 'reddedildi' && rAge < 60000 ? r.by : null;
+          if (myReq && !r.bolum && r.state !== 'reddedildi') { await acquire(false); }
           else st.lock = { free: true, reservedFor };
         } else if (ls.sameMe) {
           await acquire(false); // bu bilgisayarda önceden kapanmadan kalmış oturum
         } else if (!ls.busy || !st.lock) st.lock = ls;
       }
+      if (Date.now() - st.lastPres >= T.pres) await oturumTazele();
       if (!cfg.pending || st.mode === 'view') setShared('ok', { at: new Date().toISOString() });
     } catch (e) { setShared('offline', { err: e.message }); }
     push();
   }
   function schedulePoll() { if (polling || stopped) return; polling = true; queue(poll).finally(() => { polling = false; }); }
+
+  // ---------- bölümler ----------
+  const anahtarlar = (data, b) => { const o = {}; for (const k of BOLUMLER[b]) o[k] = data[k] === undefined ? null : data[k]; return o; };
+  const bolumMetni = (b, seq, ks) => JSON.stringify({ format: 'ilac-siparis-bolum', v: 1, bolum: b, seq, session, by: me.by, at: new Date().toISOString(),
+    ...(crypt ? { enc: crypt.sifrele(ks) } : { data: JSON.parse(ks) }) });
+  async function bolumOku(b) {
+    let t; try { t = await op(fsp.readFile(S(bDosya(b)), 'utf8')); } catch (e) { return null; }
+    try {
+      const o = JSON.parse(t); if (o.format !== 'ilac-siparis-bolum' || o.bolum !== b) return null;
+      const data = o.enc ? JSON.parse(crypt.coz(o.enc)) : (crypt ? null : o.data);   // giriş yapılmışken şifresiz bölüm dosyası kabul edilmez
+      if (!data || typeof data !== 'object') return null;
+      const temiz = {}; for (const k of BOLUMLER[b]) if (k in data) temiz[k] = data[k];
+      return { seq: +o.seq || 0, by: o.by, session: o.session, data: temiz };
+    } catch (e) { return null; }
+  }
+  const birlesikSeq = (json, b) => { try { return ((JSON.parse(json)._bolumSeq || {})[b]) || 0; } catch (e) { return 0; } };
+
+  // Bölüm düzenleyicisi: değişen bölüm verisini bölüm dosyasına yaz (yalnızca o bölümün anahtarları değiştiyse)
+  async function bolumYaz(b, json) {
+    const m = st.bolum[b]; if (!m) return;
+    try {
+      const lk = await readLock(bKilit(b));
+      if (!lk || (lk.session && lk.session !== session)) { await bolumKaybet(b, lk); return; }
+      const ks = JSON.stringify(anahtarlar(JSON.parse(json), b));
+      if (ks === m.sent) { m.pend = null; return; }
+      const seq = m.seq + 1;
+      await op(writeAtomic(S(bDosya(b)), bolumMetni(b, seq, ks)));
+      m.seq = seq; m.sent = ks; m.pend = null; m.yazAt = Date.now();
+      setShared('ok', { at: new Date().toISOString() });
+    } catch (e) { m.pend = json; setShared('offline', { err: e.message }); }
+  }
+  async function bolumKaybet(b, lk) {
+    delete st.bolum[b];
+    st.notice = BOLUM_AD[b] + ' düzenleme hakkı ' + (lk && lk.by ? lk.by : 'başka biri') + ' tarafından devralındı. Bu bölümde yaptığınız son değişiklikler "yedekler" klasörüne kopyalandı.';
+    if (st.env) await bakLocal(st.env.text, 'cakisma_').catch(() => {});
+    epoch++;
+    const cur = await readShared().catch(() => null); if (cur) await adopt(cur);
+  }
+  // Bölüm düzenleyicisinin düzenli işleri: kilidi tazele, yazılamayanı yeniden dene, isteklere bak, genel düzenleyici eski sürüm mü
+  async function bolumNobet() {
+    for (const b of Object.keys(st.bolum)) {
+      const m = st.bolum[b];
+      if (Date.now() - (m.beat || 0) >= T.beat) {
+        const lk = await readLock(bKilit(b));
+        if (!lk || (lk.session && lk.session !== session)) { await bolumKaybet(b, lk); continue; }
+        await op(fsp.writeFile(S(bKilit(b)), bolumKilitMetni(b), 'utf8')); m.beat = Date.now();
+      }
+      if (st.bolum[b] && m.pend) await bolumYaz(b, m.pend);
+    }
+    const r = await readReq();
+    if (r && r.bolum && st.bolum[r.bolum] && r.session !== session && r.state === 'bekliyor' && !st.prompting && (await serverNow()) - r.mtimeMs <= T.reqMaxAge) {
+      st.prompting = true; promptReleaseBolum(r).finally(() => { st.prompting = false; });
+    }
+    const ls = st.lock || {};
+    st.eskiDuzenleyici = ls.by && !ls.free && !ls.stale && !ls.bolumlu ? ls.by : null;
+    if (st.eskiDuzenleyici) st.notice = st.eskiDuzenleyici + ' programın eski bir sürümünü kullanıyor; bölümde yaptığınız değişiklikler o güncelleyene kadar ortak veriye aktarılamaz (bu bilgisayarda saklanıyor).';
+  }
+  const bolumKilitMetni = b => JSON.stringify({ format: 'ilac-siparis-bolum-kilit', bolum: b, session, by: me.by, ad: me.ad || null, user: me.user, host: me.host,
+    since: st.bolum[b] ? st.bolum[b].since : new Date().toISOString(), at: new Date().toISOString(), bolumlu: true });
+
+  // Genel düzenleyici: bölüm dosyalarını oku, yeni olanı ekrana gönder (ekran asıl veriye katar ve kaydeder)
+  async function bolumleriTopla() {
+    for (const b of Object.keys(BOLUMLER)) {
+      let ls; try { ls = await lockState(bKilit(b)); } catch (e) { continue; }
+      st.bolumDis[b] = ls.free || ls.mine ? null : { by: ls.by, ad: ls.ad, since: ls.since, stale: ls.stale };
+      if (st.req && st.req.mine && st.req.bolum === b && (ls.free || ls.stale)) { st.req = null; const r = await readReq(); if (r && r.session === session) await op(fsp.unlink(S(REQ_NAME))).catch(() => {}); }
+      let s; try { s = await op(fsp.stat(S(bDosya(b)))); } catch (e) { continue; }
+      const iz = s.mtimeMs + ':' + s.size;
+      const bs = st.env ? birlesikSeq(st.env.json, b) : 0;
+      if (st.bolumGor && st.bolumGor[b] === iz && !(st.bolumBek && st.bolumBek[b] > bs)) {
+        if ((ls.free || ls.stale) && !(st.bolumBek && st.bolumBek[b] > bs)) await op(fsp.unlink(S(bDosya(b)))).catch(() => {});  // katıldı, bölüm de boş: temizle
+        continue;
+      }
+      const d = await bolumOku(b); if (!d) continue;
+      st.bolumGor = st.bolumGor || {}; st.bolumBek = st.bolumBek || {};
+      st.bolumGor[b] = iz;
+      if (d.seq > bs) { st.bolumBek[b] = d.seq; pushBolum({ bolum: b, seq: d.seq, by: d.by, data: d.data }); }
+    }
+  }
+  // Bölüm düzenleyicisi genel düzenleme hakkını aldı: kendi bölüm verisini ortak verinin üzerine koyup doğrudan kaydeder
+  async function bolumdenGenele(cur) {
+    const mine = Object.keys(st.bolum);
+    let base = cur && !cur.corrupt ? JSON.parse(cur.json) : (st.env ? JSON.parse(st.env.json) : null);
+    if (base && st.env) {
+      const locAll = JSON.parse(st.env.json);
+      for (const b of mine) {
+        const m = st.bolum[b], loc = m.pend ? anahtarlar(JSON.parse(m.pend), b) : m.sent ? JSON.parse(m.sent) : anahtarlar(locAll, b);
+        for (const k of BOLUMLER[b]) { if (loc[k] === undefined || loc[k] === null) delete base[k]; else base[k] = loc[k]; }
+      }
+      const json = JSON.stringify(base);
+      const env = mkEnv(json, (cur && !cur.corrupt ? cur.meta.rev : (st.env.meta.rev || 0)) + 1);
+      await writeAtomic(LOCAL, env.text).catch(() => {});
+      st.env = env; cfg.pending = { baseId: cur && !cur.corrupt ? cur.meta.id : null }; await saveCfg();
+      await pushPending();
+      epoch++; pushData(json, epoch);
+    }
+    for (const b of mine) {
+      await op(fsp.unlink(S(bKilit(b)))).catch(() => {}); await op(fsp.unlink(S(bDosya(b)))).catch(() => {});
+      await log(BOLUM_AD[b] + ' bölümünü bıraktı (genel düzenlemeyi aldı)');
+    }
+    st.bolum = {};
+  }
+  async function bolumAlIc(b, sessiz) {
+    if (!canEdit || !cfg.sharedDir || !BOLUMLER[b] || st.bolum[b]) return;
+    if (st.mode === 'edit') return;                              // genel düzenleyici zaten tüm boş bölümleri düzenler
+    const ls = await lockState();
+    if (ls.free || ls.mine || ls.sameMe) { await acquire(false); return; }   // genel boşsa genel düzenlemeyi al
+    if (!ls.stale && !ls.bolumlu) { st.notice = ls.by + ' programın eski bir sürümünü kullanıyor; bölüm düzenlemesi için onun da yeni sürüme geçmesi gerekir. Şimdilik genel düzenleme hakkını isteyebilirsiniz.'; return; }
+    if (!ls.stale && (ls.iddia || []).includes(b)) { if (!sessiz) st.notice = ls.by + ' şu an ' + BOLUM_AD[b] + ' ekranında çalışıyor. Birkaç dakika sonra tekrar deneyin ya da düzenleme hakkını isteyin.'; return; }
+    const since = new Date().toISOString();
+    st.bolum[b] = { since, seq: 0, sent: null, beat: Date.now() };
+    let got = false;
+    try { const fh = await op(fsp.open(S(bKilit(b)), 'wx')); try { await fh.writeFile(bolumKilitMetni(b), 'utf8'); await fh.sync(); } finally { await fh.close(); } got = true; }
+    catch (e) {
+      if (e.code !== 'EEXIST') { delete st.bolum[b]; throw e; }
+      const bl = await lockState(bKilit(b));
+      if (bl.mine || bl.stale || bl.sameMe) {
+        const tmp = S('.bkilit_eski_' + session.slice(0, 8) + '.json');
+        try { await op(fsp.rename(S(bKilit(b)), tmp)); await op(fsp.unlink(tmp)).catch(() => {});
+          const fh = await op(fsp.open(S(bKilit(b)), 'wx')); try { await fh.writeFile(bolumKilitMetni(b), 'utf8'); } finally { await fh.close(); } got = true; } catch (x) {}
+      } else st.notice = BOLUM_AD[b] + ' şu an ' + bl.by + ' tarafından düzenleniyor.';
+    }
+    if (!got) { delete st.bolum[b]; return; }
+    // Önceki (bu bölümde katılmamış) veri varsa sırayı ondan devam ettir; ilk kayıtta yalnızca değişen anahtarlar yazılır
+    const eski = await bolumOku(b); if (eski) st.bolum[b].seq = eski.seq;
+    if (st.env) st.bolum[b].sent = JSON.stringify(anahtarlar(JSON.parse(st.env.json), b));
+    st.notice = null; await log(BOLUM_AD[b] + ' bölümünü düzenlemeye başladı');
+  }
+  async function bolumBirakIc(b, note) {
+    const m = st.bolum[b]; if (!m) return;
+    if (m.pend) await bolumYaz(b, m.pend);
+    // Genel düzenleyicinin son değişikliği asıl veriye katmasını bekle (en fazla ~20 sn); katılmazsa dosya kalır, sonra katılır
+    const bit = Date.now() + 20000;
+    while (m.seq > 0 && Date.now() < bit) {
+      const cur = await readShared().catch(() => null);
+      if (cur && birlesikSeq(cur.json, b) >= m.seq) { if (!st.env || cur.meta.id !== st.env.meta.id) await adopt(cur); break; }
+      const ls = await lockState().catch(() => ({}));
+      if (ls.free) { await acquire(false); return; }   // genel düzenleyici yok: kendimiz kaydederiz
+      await sleep(1000);
+    }
+    await op(fsp.unlink(S(bKilit(b)))).catch(() => {});
+    const cur = await readShared().catch(() => null);
+    if (cur && birlesikSeq(cur.json, b) >= m.seq) await op(fsp.unlink(S(bDosya(b)))).catch(() => {});
+    delete st.bolum[b]; epoch++;
+    await log(BOLUM_AD[b] + ' bölümünü bıraktı' + (note ? ' (' + note + ')' : ''));
+    if (cur) await adopt(cur);
+  }
+  async function promptReleaseBolum(r) {
+    const b = r.bolum;
+    const ans = await ask({ type: 'question', title: 'Düzenleme isteği', noLink: true, defaultId: 0, cancelId: 1,
+      message: r.by + ' ' + BOLUM_AD[b] + ' bölümünü düzenlemek istiyor.',
+      detail: 'Bırakırsanız değişiklikleriniz kaydedilir ve bu bölüm sizde salt okunur olur.', buttons: ['Bölümü bırak', 'Ben devam ediyorum'] });
+    if (!st.bolum[b]) return;
+    await queue(async () => { await op(writeAtomic(S(REQ_NAME), JSON.stringify({ ...r, mtimeMs: undefined, state: ans === 0 ? 'onaylandi' : 'reddedildi', answeredBy: me.by }))).catch(() => {}); });
+    if (ans === 0) { await flushRenderer(); await queue(() => bolumBirakIc(b, r.by + ' istedi')); }
+    push();
+  }
+
+  // ---------- kim çevrimiçi ----------
+  async function oturumTazele() {
+    st.lastPres = Date.now();
+    const dir = S(OTURUM_DIR);
+    try {
+      await op(fsp.mkdir(dir, { recursive: true }));
+      const kayit = { session, by: me.by, ad: me.ad || null, user: me.user, host: me.host, sayfa: st.sayfa || '', sahip: sahipList(), at: new Date().toISOString() };
+      const ks = JSON.stringify(kayit);
+      await op(writeAtomic(path.join(dir, session.slice(0, 12) + '.json'), JSON.stringify(crypt ? { enc: crypt.sifrele(ks) } : { data: kayit })));
+      const now = await serverNow(), list = [];
+      for (const n of await op(fsp.readdir(dir))) {
+        if (!n.endsWith('.json') || n.startsWith('.') || n === session.slice(0, 12) + '.json') continue;
+        const f = path.join(dir, n);
+        try {
+          const s = await op(fsp.stat(f)), age = now - s.mtimeMs;
+          if (age > 10 * 60000) { await op(fsp.unlink(f)).catch(() => {}); continue; }   // kapanmadan kalmış eski oturum
+          if (age > T.presOld) continue;
+          const o = JSON.parse(await op(fsp.readFile(f, 'utf8')));
+          const k = o.enc ? JSON.parse(crypt.coz(o.enc)) : (crypt ? null : o.data);
+          if (k && k.session !== session) list.push({ ad: k.ad || k.user, by: k.by, sayfa: k.sayfa || '', sahip: k.sahip || [], ageMs: age });
+        } catch (e) { /* yarım yazılmış ya da başka anahtarla şifreli dosya: atla */ }
+      }
+      st.online = list.sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr'));
+    } catch (e) { /* ortak alana ulaşılamadı: liste son hâliyle kalır */ }
+  }
 
   // ---------- dışarıya açılan işlemler ----------
   async function release(note) {
@@ -587,6 +832,41 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
   }
   function dismissNotice() { st.notice = null; if (st.req && st.req.denied) st.req = null; push(); return status(); }
   async function refresh() { await queue(poll); return status(); }
+  async function bolumAl(b) {
+    if (!canEdit) { st.notice = 'İzleyici rolündesiniz; veri değiştiremezsiniz.'; push(); return status(); }
+    await flushRenderer();
+    return queue(async () => { try { await bolumAlIc(b); } catch (e) { setShared('offline', { err: e.message }); } push(); return status(); });
+  }
+  async function bolumBirak(b) {
+    await flushRenderer();
+    return queue(async () => { try { await bolumBirakIc(b, 'kendisi bıraktı'); } catch (e) { setShared('offline', { err: e.message }); } push(); return status(); });
+  }
+  async function bolumIste(b) {
+    if (!canEdit || !cfg.sharedDir || !BOLUMLER[b]) return status();
+    return queue(async () => {
+      try {
+        const bl = await lockState(bKilit(b));
+        if (bl.free || bl.stale) await bolumAlIc(b);
+        else {
+          await op(writeAtomic(S(REQ_NAME), JSON.stringify({ format: 'ilac-siparis-istek', session, by: me.by, bolum: b, at: new Date().toISOString(), state: 'bekliyor' })));
+          st.req = { mine: true, bolum: b, at: new Date().toISOString(), to: bl.by };
+        }
+      } catch (e) { setShared('offline', { err: e.message }); }
+      push(); return status();
+    });
+  }
+  // Ekran hangi sayfada: kim çevrimiçi listesi ve genel düzenleyicinin bölüm iddiası için
+  function setSayfa(sayfa) {
+    sayfa = String(sayfa || '').slice(0, 30);
+    if (sayfa === st.sayfa) return;
+    for (const b of Object.keys(BOLUMLER)) if (BOLUM_SEKME[b].includes(st.sayfa)) st.sayfaAt[b] = Date.now();   // ayrılınca 2 dk daha iddia
+    const once = st.mode === 'edit' ? iddia().join() : null;
+    st.sayfa = sayfa;
+    if (cfg.sharedDir && !stopped) {
+      if (st.mode === 'edit' && iddia().join() !== once) queue(() => heartbeat().catch(() => {}));
+      st.lastPres = 0; schedulePoll();
+    }
+  }
 
   async function setSharedDir(dir) {
     if (st.mode === 'edit' && cfg.sharedDir) await release('ortak klasör değiştirildi');
@@ -698,12 +978,19 @@ function createStore({ userDir, msgBox, notify, pushData, flushRenderer, timing,
         try { const lk = await readLock(); if (lk && lk.session === session) await op(fsp.unlink(S(LOCK_NAME)), 4000); } catch (e) {}
         await log('programı kapattı, düzenlemeyi bıraktı');
       }
+      for (const b of Object.keys(st.bolum)) {
+        if (st.bolum[b].pend) await bolumYaz(b, st.bolum[b].pend).catch(() => {});
+        await op(fsp.unlink(S(bKilit(b))), 3000).catch(() => {});   // bölüm dosyası kalır; genel düzenleyici sonra asıl veriye katar
+        await log(BOLUM_AD[b] + ' bölümünü bıraktı (program kapandı)').catch(() => {});
+      }
       if (cfg.sharedDir) await op(fsp.unlink(S('.saat_' + session.slice(0, 8))), 3000).catch(() => {});
+      if (cfg.sharedDir) await op(fsp.unlink(path.join(S(OTURUM_DIR), session.slice(0, 12) + '.json')), 3000).catch(() => {});
     });
   }
 
   return {
     start, shutdown, status, queue, save, release, requestEdit, cancelRequest, takeover, dismissNotice, refresh,
+    bolumAl, bolumBirak, bolumIste, setSayfa,
     setSharedDir, clearShared, reencrypt, openBackup, canEdit,
     boot: () => ({ json: st.env ? st.env.json : null, epoch, status: status() }),
     info: () => ({ dataFile: LOCAL, dataDir, backupDir: bakDir, sharedDir: cfg.sharedDir,
@@ -753,4 +1040,4 @@ const hasLegacy = async dir => {
   try { return (await fsp.readdir(path.join(dir, 'yedekler'))).some(n => (n.endsWith('.json') && !n.startsWith('kullanicilar_')) || n.endsWith('.db')) && true; } catch (e) { return false; }
 };
 
-module.exports = { createStore, readEnv, parseEnv, makeEnv, writeAtomic, migrateLegacy, hasLegacy, SHARED_NAME, SHARED_NAME_PLAIN, SHARED_NAME_ENC, LOCAL_NAME_PLAIN, LOCAL_NAME_ENC, LOCK_NAME, REQ_NAME };
+module.exports = { BOLUMLER, createStore, readEnv, parseEnv, makeEnv, writeAtomic, migrateLegacy, hasLegacy, SHARED_NAME, SHARED_NAME_PLAIN, SHARED_NAME_ENC, LOCAL_NAME_PLAIN, LOCAL_NAME_ENC, LOCK_NAME, REQ_NAME };

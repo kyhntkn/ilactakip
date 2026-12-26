@@ -12,6 +12,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // Akış: pencere önce giriş ekranını (app/giris.html) açar. Giriş başarılı olunca kayıt katmanı (store) şifre anahtarıyla
 // başlatılır ve ana sayfa (app/index.html) yüklenir. Anahtarlar yalnızca bu süreçte, bellekte tutulur.
+let gunTimer = null, gunBekleyen = null, gunKapanista = null;
 let win = null, store = null, auth = null, islem = null, islemKok = null, closing = false, authTimer = null, girisMesaji = null;
 const not = (tur, ozet, ayr) => { if (islem) islem.ekle(tur, ozet, ayr); };
 const alive = () => win && !win.isDestroyed();
@@ -51,6 +52,7 @@ function createWindow() {
       if (islem) { not('Oturum', 'Program kapatıldı'); await Promise.race([islem.bekle(), new Promise(res => setTimeout(res, 3000))]); }
     } catch (x) { /* yine de kapat */ }
     auth && auth.cikis();
+    if (gunKapanista) kurulumuBaslat(gunKapanista.exe, gunKapanista.ac);
     win.destroy();
   });
   win.on('closed', () => { win = null; });
@@ -73,7 +75,8 @@ async function oturumBaslat() {
     hazirlik: async dir => { await require('fs').promises.stat(dir); if (await hasLegacy(dir)) await migrateLegacy(dir, auth.crypt, { plainName: SHARED_NAME_PLAIN, encName: SHARED_NAME_ENC, idn }); },
     islem: { veriKaydi: islem.veriKaydi, olay: w => { if (!/^kaydetti/.test(w)) not('Ortak alan', w.charAt(0).toUpperCase() + w.slice(1)); } },
     notify: s => { if (alive()) win.webContents.send('status', s); },
-    pushData: (json, epoch) => { if (alive()) win.webContents.send('data', { json, epoch }); }
+    pushData: (json, epoch) => { if (alive()) win.webContents.send('data', { json, epoch }); },
+    pushBolum: p => { if (alive()) win.webContents.send('bolum', p); }
   });
   const o = auth.oturum();
   not('Oturum', 'Oturum açıldı' + (o && o.kurtarma ? ' (kurtarma anahtarıyla)' : '') + ' — ' + (o ? o.rolAd : ''));
@@ -82,6 +85,8 @@ async function oturumBaslat() {
   authTimer = setInterval(oturumKontrol, 5000);
   buildMenu();
   if (alive()) win.loadFile(page('index.html'));
+  clearInterval(gunTimer); gunTimer = setInterval(() => guncellemeKontrol().catch(() => {}), 10 * 60000);
+  setTimeout(() => guncellemeKontrol().catch(() => {}), 20000);
 }
 async function oturumKapat(mesaj) {
   clearInterval(authTimer); authTimer = null;
@@ -130,6 +135,42 @@ function buildMenu() {
           detail: 'Sürüm ' + app.getVersion() + (o ? '\nKullanıcı: ' + o.ad + ' (' + o.u + ') — ' + o.rolAd : '') + (adm ? '\nVeri klasörü: ' + store.paths.dataDir + (i.sharedDir ? '\nOrtak klasör: ' + i.sharedDir : '') : ''), buttons: ['Tamam'] }); } } ] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
+}
+
+
+// ---------- program güncellemesi (ortak klasör) ----------
+// Yönetici yeni kurulum dosyasını "Yedek / Rapor → Program güncellemesi" ile ortak klasörün "guncelleme" alt klasörüne koyar;
+// bilgisi (sürüm, dosya, SHA-256) yöneticinin imza anahtarıyla imzalanır. Diğer bilgisayarlar 10 dakikada bir bakar; imza ve
+// SHA-256 tutarsa kullanıcıya "Yeni sürüm hazır" der. Kurulum, sessiz modda (/S) aynı yere yapılır ve program yeniden açılır.
+const GUN_DIR = 'guncelleme', GUN_FILE = 'surum.json';
+const surumNo = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const surumBuyuk = (a, b) => { const x = surumNo(a), y = surumNo(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const gunDir = () => { const i = store && store.info(); return i && i.sharedDir ? path.join(i.sharedDir, GUN_DIR) : null; };
+async function guncellemeOku() {
+  const d = gunDir(); if (!d) return null;
+  let o; try { o = JSON.parse(await require('fs').promises.readFile(path.join(d, GUN_FILE), 'utf8')); } catch (e) { return null; }
+  if (!o || typeof o.surum !== 'string' || typeof o.dosya !== 'string' || path.basename(o.dosya) !== o.dosya || !/\.exe$/i.test(o.dosya)) return null;
+  o.gecerli = await auth.guncellemeDogrula(o);
+  return o;
+}
+async function guncellemeKontrol() {
+  if (!store || !auth) return;
+  const o = await guncellemeOku();
+  if (!o || !o.gecerli || !surumBuyuk(o.surum, app.getVersion())) { gunBekleyen = null; return; }
+  gunBekleyen = o;
+  if (alive()) win.webContents.send('guncelleme', { surum: o.surum, notlar: o.notlar || '', yukleyen: o.yukleyen || '', at: o.at || null, mevcut: app.getVersion() });
+}
+const sha256Dosya = f => new Promise((res, rej) => { const hs = require('crypto').createHash('sha256'); require('fs').createReadStream(f).on('data', d => hs.update(d)).on('end', () => res(hs.digest('hex'))).on('error', rej); });
+// Kurulum dosyasını önce bu bilgisayara kopyala, SHA-256'yı kopyada doğrula (ağdan okunurken değişmiş olamaz)
+async function kurulumuHazirla(o) {
+  const fsp = require('fs').promises, os = require('os');
+  const kaynak = path.join(gunDir(), o.dosya), hedef = path.join(os.tmpdir(), 'SiparisTakip-guncelleme-' + o.surum + '.exe');
+  await fsp.copyFile(kaynak, hedef);
+  if ((await sha256Dosya(hedef)) !== o.sha256) { await fsp.unlink(hedef).catch(() => {}); throw new Error('Kurulum dosyası doğrulanamadı (SHA-256 tutmuyor). Yöneticinize haber verin.'); }
+  return hedef;
+}
+function kurulumuBaslat(exe, yenidenAc) {
+  try { require('child_process').spawn(exe, ['/S', ...(yenidenAc ? ['--force-run'] : [])], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -253,6 +294,44 @@ app.whenReady().then(async () => {
         'Devralırsanız, o kişinin ortak alana gönderemediği değişiklikler bağlandığında ayrı bir "çakışma" kopyasına alınır; kaybolmaz.' });
     return r === 0 ? store.takeover() : store.status();
   });
+
+  // ---------- bölümler ve kim çevrimiçi ----------
+  ipcMain.handle('bolum:al', (_e, b) => store && store.bolumAl(String(b)));
+  ipcMain.handle('bolum:birak', (_e, b) => store && store.bolumBirak(String(b)));
+  ipcMain.handle('bolum:iste', (_e, b) => store && store.bolumIste(String(b)));
+  ipcMain.on('oturum:sayfa', (_e, s) => { if (store) store.setSayfa(String(s || '')); });
+  // ---------- program güncellemesi ----------
+  ipcMain.handle('gun:durum', h(async () => { const o = store ? await guncellemeOku() : null;
+    return { mevcut: app.getVersion(), yayinda: o ? { surum: o.surum, dosya: o.dosya, yukleyen: o.yukleyen, at: o.at, notlar: o.notlar || '', gecerli: o.gecerli } : null, ortak: !!gunDir(), paketli: app.isPackaged && process.platform === 'win32' }; }));
+  ipcMain.handle('gun:yayinla', h(async notlar => {
+    yonetici(); const d = gunDir(); yetki(d, 'Güncelleme yayınlamak için ortak klasör seçili olmalı.');
+    const r = await dialog.showOpenDialog(win, { title: 'Yeni sürümün kurulum dosyasını seçin (SiparisTakipSistemi-Kurulum-X.Y.Z.exe)', filters: [{ name: 'Kurulum dosyası', extensions: ['exe'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return { iptal: true };
+    const f = r.filePaths[0], ad = path.basename(f), m = ad.match(/(\d+)\.(\d+)\.(\d+)/);
+    yetki(m && /kurulum/i.test(ad), 'Dosya adı "SiparisTakipSistemi-Kurulum-1.4.22.exe" biçiminde olmalı (taşınabilir exe değil, kurulum dosyası).');
+    const surum = m[1] + '.' + m[2] + '.' + m[3], fsp = require('fs').promises;
+    await fsp.mkdir(d, { recursive: true });
+    const tmp = path.join(d, '.' + ad + '.' + process.pid + '.tmp'); await fsp.copyFile(f, tmp); await fsp.rename(tmp, path.join(d, ad));
+    const st = await fsp.stat(path.join(d, ad)), o = { format: 'ilac-siparis-guncelleme', surum, dosya: ad, sha256: await sha256Dosya(path.join(d, ad)), boyut: st.size,
+      notlar: String(notlar || '').slice(0, 2000), yukleyen: (auth.oturum() || {}).ad || '', at: new Date().toISOString() };
+    o.sig = auth.guncellemeImzala(o);
+    const t2 = path.join(d, '.' + GUN_FILE + '.tmp'); await fsp.writeFile(t2, JSON.stringify(o, null, 1)); await fsp.rename(t2, path.join(d, GUN_FILE));
+    // eski kurulum dosyalarını temizle (son 3 kalsın)
+    try { const eski = (await fsp.readdir(d)).filter(n => /\.exe$/i.test(n) && n !== ad).sort(); for (const n of eski.slice(0, Math.max(0, eski.length - 2))) await fsp.unlink(path.join(d, n)).catch(() => {}); } catch (e) {}
+    not('Güncelleme', 'Yeni sürüm ortak klasöre konuldu: ' + surum);
+    guncellemeKontrol().catch(() => {});
+    return { surum };
+  }));
+  ipcMain.handle('gun:uygula', h(async zaman => {
+    yetki(app.isPackaged && process.platform === 'win32', 'Güncelleme yalnızca kurulu Windows sürümünde yapılabilir.');
+    const o = await guncellemeOku(); yetki(o && o.gecerli && surumBuyuk(o.surum, app.getVersion()), 'Geçerli bir güncelleme bulunamadı.');
+    const exe = await kurulumuHazirla(o);
+    not('Güncelleme', 'Sürüm ' + app.getVersion() + ' → ' + o.surum + (zaman === 'kapanis' ? ' (kapanışta)' : ''));
+    if (zaman === 'kapanis') { gunKapanista = { exe, ac: false }; return { bekliyor: true }; }
+    gunKapanista = { exe, ac: true };   // kapanırken: kaydet, kilitleri bırak, kurulumu başlat (kurulum bitince program yeniden açılır)
+    setTimeout(() => { if (alive()) win.close(); else { kurulumuBaslat(exe, true); app.quit(); } }, 200);
+    return { basladi: true };
+  }));
   // Windows'ta alert/confirm sonrası giriş alanlarının donmasını önler
   ipcMain.on('refocus', () => { if (alive()) { win.blur(); win.focus(); win.webContents.focus(); } });
   const ac = p => (store && auth.yonetici() && p ? shell.openPath(p) : '');
