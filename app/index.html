@@ -1016,7 +1016,7 @@ function vFatura(){
   let G={o:0,f:0,t:0,n:0};
   const byC=[];list.forEach(x=>{let g=byC.find(g=>g.cid===x.e.cid);if(!g)byC.push(g={cid:x.e.cid,l:[]});g.l.push(x)});
   byC.forEach(g=>{let A={o:0,f:0,t:0};
-    r+=`<tr class="fgc"><td class="l" colspan="${C}">${esc(cname(g.cid))} <span class="hint">· ${g.l.length} ürün</span></td></tr>`;
+    r+=`<tr class="fgc"><td class="l" colspan="2">${esc(cname(g.cid))} <span class="hint">· ${g.l.length} ürün</span></td><td colspan="${C-2}"></td></tr>`;
     g.l.forEach(({e,inf,d})=>{const bi=SB.length;SB.push({c:e.cid,k:e.k,i:mi,batch:inf.batch});
       A.o+=inf.q0;A.f+=inf.q;A.t+=inf.t;
       const pct=inf.q0?Math.round(inf.q/inf.q0*100):0,dz=`<span class="fgd ${FGD[d][1]}">${FGD[d][0]}${d==='kis'?' %'+pct:''}</span>`;
