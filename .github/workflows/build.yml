@@ -23,6 +23,13 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: PDF okuyucuyu paketin içinden dene
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          kod=0; npx electron scripts/pdf-dene.js dist/win-unpacked/resources/app.asar/app/giris.html || kod=$?
+          cat pdf-dene.txt || true
+          exit $kod
       - name: Çıktıları yükle
         uses: actions/upload-artifact@v4
         with:

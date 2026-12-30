@@ -1,7 +1,7 @@
 {
   "name": "ilac-siparis-takip",
   "productName": "Sipariş Takip Sistemi",
-  "version": "1.4.24",
+  "version": "1.4.25",
   "description": "İlaç sipariş / bütçe / fiili karşılaştırma ve takip programı",
   "author": "Kayhan TEKİN",
   "license": "UNLICENSED",
@@ -18,6 +18,7 @@
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
     "exceljs": "4.4.0",
+    "pdfjs-dist": "5.4.530",
     "xlsx-js-style": "1.2.0"
   },
   "build": {
