@@ -33,7 +33,7 @@ const LOG_NAME = 'kayit_defteri.txt';
 // Bölümler: genel düzenleme hakkı (siparis_kilit.json) bir kişidedir ve asıl veri dosyasına yalnızca o yazar.
 // Başka biri bir bölümün kilidini alırsa o bölümün anahtarlarını kendi bölüm dosyasına yazar; genel düzenleyici bunları
 // asıl veriye katıp kaydeder. Böylece ortak veri dosyasına hep tek kişi yazar (çakışma olmaz), ama iki kişi aynı anda çalışabilir.
-const BOLUMLER = { fatura: ['series', 'actual'], forecast: ['fc', 'fcEsik'] };
+const BOLUMLER = { fatura: ['series', 'actual', 'serN'], forecast: ['fc', 'fcEsik'] };
 const BOLUM_SEKME = { fatura: ['fatura', 'manuel', 'sil'], forecast: ['forecast'] };
 const BOLUM_AD = { genel: 'Genel düzenleme', fatura: 'Fatura Girişi', forecast: 'Forecast' };
 const bKilit = b => 'siparis_kilit_' + b + '.json';
