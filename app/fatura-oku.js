@@ -6,17 +6,15 @@
   const norm = s => String(s || '').toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/Ş/g, 'S').replace(/Ğ/g, 'G').replace(/Ü/g, 'U').replace(/Ö/g, 'O').replace(/Ç/g, 'C')
     .replace(/[^A-Z0-9]+/g, ' ').trim();
 
-  // Yan yana yazı parçalarını birleştir: küçük boşluk = aynı hücre, büyük boşluk = ayrı hücre
+  // Yazıları sözcüklere ayır (PDF bitişik hücreleri tek parça verebilir), sonra bölünmüş sözcükleri birleştir. Sütun ayrımı başlık konumuyla yapılır.
   function parcala(items) {
-    const it = items.filter(i => i.s && i.s.trim()).sort((a, b) => b.y - a.y || a.x - b.x), sat = [];
+    const it = [];
+    items.forEach(i => { const L = i.s.length; if (!L) return; const re = /\S+/g; let m; while ((m = re.exec(i.s))) it.push({ s: m[0], x: i.x + i.w * m.index / L, w: i.w * m[0].length / L, y: i.y, h: i.h }); });
+    it.sort((a, b) => b.y - a.y || a.x - b.x); const sat = [];
     it.forEach(i => { const l = sat.find(l => Math.abs(l.y - i.y) < Math.max(1.5, Math.min(l.h, i.h) * 0.3)); if (l) l.i.push(i); else sat.push({ y: i.y, h: i.h, i: [i] }); });
     const out = [];
-    sat.forEach(l => { let s = null; l.i.sort((a, b) => a.x - b.x).forEach(i => {
-      const bos = s ? i.x - s.x2 : 0, h = Math.max(i.h, 1);
-      if (s && bos < h * 0.9) { s.s += (bos > h * 0.12 && !/\s$/.test(s.s) && !/^\s/.test(i.s) ? ' ' : '') + i.s; s.x2 = Math.max(s.x2, i.x + i.w); }
-      else out.push(s = { s: i.s, x: i.x, x2: i.x + i.w, y: l.y, h });
-    }); });
-    out.forEach(s => { s.s = s.s.replace(/\s+/g, ' ').trim(); });
+    sat.forEach(l => { let s = null; l.i.sort((a, b) => a.x - b.x).forEach(i => { const h = Math.max(i.h, 1);
+      if (s && i.x - s.x2 < h * 0.1) { s.s += i.s; s.x2 = Math.max(s.x2, i.x + i.w); } else out.push(s = { s: i.s, x: i.x, x2: i.x + i.w, y: l.y, h }); }); });
     return out;
   }
   const satirlar = seg => { const m = []; seg.forEach(s => { const l = m.find(l => l.y === s.y); if (l) l.l.push(s); else m.push({ y: s.y, l: [s] }); });
@@ -43,17 +41,17 @@
       if (!f.tip && (m = hepsi.match(/Fatura\s*Tipi\s*:?\s*([A-ZİI]+)/))) f.tip = m[1];
       if (f.toplam === null && (m = hepsi.match(/(?:^|\s)TOPLAM\s*:?\s*([\d.]+,\d{2})\s*TL/m))) f.toplam = sayi(m[1]);
       // Tablo başlığı
-      const mk = seg.find(s => /^(Mktr|Miktar)\b/i.test(s.s) && seg.some(b => /^Mal Hizmet/i.test(b.s) && b.x < s.x && Math.abs(b.y - s.y) < s.h * 2.2));
+      const mk = seg.find(s => /^(Mktr|Miktar)$/i.test(s.s) && seg.some(b => /^Mal$/i.test(b.s) && b.x < s.x && Math.abs(b.y - s.y) < s.h * 2.2));
       let ust = Infinity;
       if (mk) {
-        const yak = s => Math.abs(s.y - mk.y) < mk.h * 2.2, bul = re => seg.find(s => yak(s) && re.test(s.s) && s.x < mk.x);
-        const uk = bul(/^[ÜU]r[üu]n( Kodu)?$/i), mh = bul(/^Mal Hizmet/i), pn = seg.filter(s => yak(s) && /^Parti/i.test(s.s) && s.x < mk.x).pop();
-        if (mh) kol = { sol: uk ? uk.x2 - 1 : mh.x - (mk.x - mh.x), sag: (pn || mk).x - 1, kodSol: uk ? uk.x - uk.h : null, mk: mk.x - 1 };
+        const bas = seg.filter(s => Math.abs(s.y - mk.y) < mk.h * 2.2 && s.x < mk.x), mh = bas.filter(s => /^Mal$/i.test(s.s)).pop();
+        const uk = bas.filter(s => s.x < mh.x && /^([ÜU]r[üu]n|Kodu)$/i.test(s.s)), pn = bas.filter(s => s.x > mh.x && /^Parti$/i.test(s.s)).pop();
+        kol = { sol: uk.length ? Math.max(...uk.map(s => s.x2)) - 1 : mh.x - (mk.x - mh.x), sag: (pn || mk).x - 1, kodSol: uk.length ? Math.min(...uk.map(s => s.x)) - mk.h : null, mk: mk.x - 1 };
         // Başlığın son satırı: yalnızca başlık sözcüklerinden oluşan satırlar (hücrelerde başlık 1–3 satıra bölünebilir)
         ust = mk.y - 0.5; for (const l of sat.filter(l => l.y < mk.y)) { if (l.s.split(' ').every(w => BASLIK.test(w))) ust = l.y - 0.5; else break; }
       }
       if (!kol) return;
-      const altS = sat.find(l => l.y < ust && l.l.some(s => /^(TOPLAM|FATURA TUTARI|K\.?D\.?V\.?\s*%)/.test(s.s) && s.x > kol.sag)), alt = altS ? altS.y + 0.5 : -Infinity;
+      const altS = sat.find(l => l.y < ust && /^(TOPLAM|FATURA TUTARI|K\.?D\.?V\.?\s*%)/.test(l.l.filter(s => s.x > kol.sag).map(s => s.s).join(' '))), alt = altS ? altS.y + 0.5 : -Infinity;
       const g = seg.filter(s => s.y < ust && s.y > alt);
       // Her ürün satırı: "miktar birim fiyat TL … tutar TL"
       const cap = satirlar(g.filter(s => s.x >= kol.sag)).map(l => {
