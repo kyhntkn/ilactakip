@@ -1,11 +1,14 @@
-// Excel kütüphanelerini (xlsx-js-style, exceljs) uygulamanın içine kopyalar, böylece program internetsiz çalışır.
+// Excel kütüphanelerini (xlsx-js-style, exceljs) ve PDF okuyucuyu (pdf.js) uygulamanın içine kopyalar, böylece program internetsiz çalışır.
 const fs = require('fs'), path = require('path');
 const out = path.join(__dirname, '..', 'app', 'vendor');
 fs.mkdirSync(out, { recursive: true });
 const nm = path.join(__dirname, '..', 'node_modules');
 const jobs = [
   ['xlsx.bundle.js', ['xlsx-js-style/dist/xlsx.bundle.js', 'xlsx-js-style/dist/xlsx.full.min.js']],
-  ['exceljs.min.js', ['exceljs/dist/exceljs.min.js', 'exceljs/dist/exceljs.js']]
+  ['exceljs.min.js', ['exceljs/dist/exceljs.min.js', 'exceljs/dist/exceljs.js']],
+  // Faturayı PDF'ten okuma (pdf.js)
+  ['pdf.js', ['pdfjs-dist/legacy/build/pdf.min.mjs']],
+  ['pdf.worker.js', ['pdfjs-dist/legacy/build/pdf.worker.min.mjs']]
 ];
 let fail = false;
 for (const [name, cands] of jobs) {

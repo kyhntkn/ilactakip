@@ -4,6 +4,7 @@
 <script src="vendor/xlsx.bundle.js"></script>
 <script src="vendor/exceljs.min.js"></script>
 <script src="sqlite-yedek.js"></script>
+<script src="fatura-oku.js"></script>
 <style>
 :root{color-scheme:light;
 --bg:#f4f6f8;--card:#fff;--tx:#1c2630;--mut:#5b6b7a;--mut2:#8a97a6;--bd:#d8dee4;--bd2:#e1e6eb;--th:#e8eef4;--tot:#f1f5f9;
@@ -219,8 +220,12 @@ table.fgt.sik td{padding-top:2px;padding-bottom:2px}table.fgt.sik tr.fgs td .hin
 #gunBar{display:none}#gunBar.on{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 18px;background:#e8f1fb;border-bottom:1px solid #c9dcf1;color:#123;font-size:13px}html[data-theme=dark] #gunBar.on{background:#14304d;color:#e3e9ef;border-color:#1f4a75}
 #gunBar details{font-size:12px}.fgRO{background:var(--warnbg,#fff8e6);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 table.fgt{width:100%;max-width:1100px}table.fgt td,table.fgt th{padding-left:5px;padding-right:5px}table.fgt td.noprint button{padding:2px 6px!important}table.fgt tr.fgu td{border-top:2px solid var(--bd);background:var(--card);padding-top:10px}
+#fpK{position:fixed;inset:0;z-index:400;background:rgba(10,20,35,.5);display:grid;place-items:center;padding:16px}
+.fpP{background:var(--card);color:var(--tx);border-radius:14px;padding:18px 20px;width:min(820px,100%);max-height:90vh;box-sizing:border-box;display:flex;flex-direction:column}.fpL{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.fpS{display:flex;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}.fpS.on{border-color:var(--pos)}.fpC input{width:18px;height:18px;margin:2px 0 0}.fpG{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.fpB{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.fpD{display:flex;flex-wrap:wrap;gap:6px 18px}.fpD select{max-width:min(430px,60vw)}.fpH{color:var(--pos);font-weight:600}.fpU{color:#a8590a;font-size:13px}html[data-theme=dark] .fpU{color:#ffc069}.fpA{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .fguB{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}.fgkod{color:var(--mut);font-variant-numeric:tabular-nums}.fgad{font-size:14px}
-table.fgt tr.fgs td:first-child{color:var(--mut);padding-left:18px;white-space:nowrap}table.fgt td{vertical-align:middle}table.fgt tr.fgc td{background:var(--th);font-weight:700;padding-top:9px}table.fgt tr.fgilk td{border-top:2px solid var(--bd)}
+table.fgt tr.fgs td:first-child{color:var(--mut);padding-left:18px;white-space:nowrap}table.fgt td{vertical-align:middle}table.fgt input[data-c=p],table.fgt input[data-c=n]{text-align:left!important}table.fgt tr.fgc td{background:var(--th);font-weight:700;padding-top:9px}table.fgt tr.fgilk td{border-top:2px solid var(--bd)}
 table.fgt td.fgtek{border-top:0}table.fgt input{padding:3px 6px}
 .fgd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}.fgb{background:rgba(229,72,77,.13);color:#c62a2f}.fgk{background:rgba(247,107,21,.15);color:#bd4b00}.fgtm{background:rgba(48,164,108,.15);color:#18794e}.vseg button small{opacity:.75;font-weight:500}
 table.dfgrid .dftop{border-left:2px solid var(--bd);background:var(--th);line-height:1.2;white-space:nowrap}table.dfgrid td.dftop small{display:block;font-size:11px;font-weight:400;color:var(--mut)}
@@ -1036,7 +1041,7 @@ function fatCalc(x){let q=0,t=0,hq=false,ht=false,d='';
   x.q=hq?Math.round(q*1e6)/1e6:'';x.t=ht?Math.round(t*100)/100:'';x.d=d}
 function togFat(bi,j){const b=SB[bi];if(!b)return;const key=fxKey(b,j);if(FX.has(key))FX.delete(key);else FX.add(key);render()}
 function addFat(bi,j){const b=SB[bi];if(!b)return;const x=serRow(b,j);
-  if(!x.f){x.f=[];if(hasV(x.q)||hasV(x.t)||x.d)x.f.push({q:hasV(x.q)?x.q:'',t:hasV(x.t)?x.t:'',d:x.d||''})} // mevcut giriş 1. fatura olur
+  if(!x.f){x.f=[];if(hasV(x.q)||hasV(x.t)||x.d)x.f.push({q:hasV(x.q)?x.q:'',t:hasV(x.t)?x.t:'',d:x.d||'',...(x.no?{no:x.no}:{})});delete x.no} // mevcut giriş 1. fatura olur
   x.f.push({q:'',t:'',d:''});fatCalc(x);FX.add(fxKey(b,j));serSync(b);save();render();
   const el=document.getElementById('fi'+bi+'_'+j+'_'+(x.f.length-1));if(el)el.focus()}
 function setFat(bi,j,i,fld,v){const b=SB[bi];if(!b)return;const x=serRow(b,j);if(!x.f||!x.f[i])return;
@@ -1053,7 +1058,7 @@ function fatPaint(bi,j,x){const g=id=>document.getElementById(id+bi+'_'+j);
   const b=SB[bi];if(b)serTot(bi,serInfo(b.c,b.k,b.i))}
 function fatRows(bi,j,x,lead=1,span=5){
   let s=`<tr class="fatr"><td colspan="${lead}"></td><td colspan="${span}" style="padding:4px 0 10px;text-align:left"><table class="fatt"><tr><th class="l">Fatura</th><th>Fiili Miktar</th><th>Tutar TL</th><th class="l">Fatura Tarihi</th><th class="noprint"></th></tr>`;
-  x.f.forEach((y,i)=>{s+=`<tr><td class="l">${i+1}. fatura</td><td><input id="fi${bi}_${j}_${i}" type="text" inputmode="decimal" autocomplete="off" style="width:110px;text-align:right" value="${hasV(y.q)?fq(+y.q):''}" onchange="setFat(${bi},${j},${i},'q',qVal(this.value));this.value=qVal(this.value)===''?'':fq(qVal(this.value))"></td><td><input type="text" inputmode="decimal" autocomplete="off" style="width:140px;text-align:right" value="${hasV(y.t)?fmt2(+y.t):''}" onchange="setFat(${bi},${j},${i},'t',tlVal(this.value));this.value=this.value?fmt2(tlVal(this.value)):''"></td><td class="l"><input type="date" style="width:140px" value="${esc(y.d||'')}" onchange="setFat(${bi},${j},${i},'d',this.value)"></td><td class="noprint"><button title="Bu faturayı sil" onclick="delFat(${bi},${j},${i})" style="padding:2px 7px;color:#b3261e">🗑</button></td></tr>`});
+  x.f.forEach((y,i)=>{s+=`<tr><td class="l">${i+1}. fatura${y.no?` <small class="hint">${esc(y.no)}</small>`:''}</td><td><input id="fi${bi}_${j}_${i}" type="text" inputmode="decimal" autocomplete="off" style="width:110px;text-align:right" value="${hasV(y.q)?fq(+y.q):''}" onchange="setFat(${bi},${j},${i},'q',qVal(this.value));this.value=qVal(this.value)===''?'':fq(qVal(this.value))"></td><td><input type="text" inputmode="decimal" autocomplete="off" style="width:140px;text-align:right" value="${hasV(y.t)?fmt2(+y.t):''}" onchange="setFat(${bi},${j},${i},'t',tlVal(this.value));this.value=this.value?fmt2(tlVal(this.value)):''"></td><td class="l"><input type="date" style="width:140px" value="${esc(y.d||'')}" onchange="setFat(${bi},${j},${i},'d',this.value)"></td><td class="noprint"><button title="Bu faturayı sil" onclick="delFat(${bi},${j},${i})" style="padding:2px 7px;color:#b3261e">🗑</button></td></tr>`});
   s+=`<tr class="t"><td class="l">Toplam</td><td id="fq${bi}_${j}">${fq(+x.q||0)}</td><td id="ft${bi}_${j}">${fmt2(+x.t||0)}</td><td class="l hint">Satırda son fatura tarihi</td><td class="noprint"></td></tr></table>
   <div class="noprint" style="margin-top:4px"><button onclick="addFat(${bi},${j})" style="padding:2px 8px">+ Fatura ekle</button> <span id="fw${bi}_${j}" class="neg">${fatWarn(bi,x)}</span></div></td><td class="noprint"></td></tr>`;
   return s}
@@ -1109,7 +1114,8 @@ function vFatura(){
     <label>Müşteri: <select onchange="FG.c=this.value;render()"><option value="all">Tüm müşteriler</option>${S.customers.map(c=>`<option value="${c.id}" ${FG.c===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
     <span class="vseg fgseg">${[['all','Tümü',all.length],['bek','Bekliyor',cnt('bek')],['kis','Kısmi',cnt('kis')],['tam','Tamamlandı',cnt('tam')]].map(([k,l,n])=>`<button class="${FG.d===k?'on':''}" onclick="FG.d='${k}';FG.sabitK=null;render()">${l} <small>${n}</small></button>`).join('')}</span>
     <label>Ara: <input type="search" placeholder="Ürün adı / kodu" value="${esc(FG.q)}" oninput="FG.q=this.value;clearTimeout(window._fgT);window._fgT=setTimeout(()=>{render();const i=document.querySelector('.fgara');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)" class="fgara" style="width:190px"></label>
-    <span class="vseg" style="margin-left:auto" title="Satır aralığı"><button class="${FGS?'on':''}" onclick="fgSik(1)">Sıkı</button><button class="${FGS?'':'on'}" onclick="fgSik(0)">Rahat</button></span></div>
+    ${RO?'':'<button class="pr" style="margin-left:auto" onclick="fpSec()">📄 PDF\'ten fatura al</button>'}
+    <span class="vseg" ${RO?'style="margin-left:auto"':''} title="Satır aralığı"><button class="${FGS?'on':''}" onclick="fgSik(1)">Sıkı</button><button class="${FGS?'':'on'}" onclick="fgSik(0)">Rahat</button></span></div>
     <p class="hint" style="margin:0">${esc(M()[mi])} ayında siparişi olan ürünler. Her ürün için sipariş ÷ parti büyüklüğü kadar seri satırı açılır; Fiili Miktar toplamı Fiili tablosuna otomatik aktarılır. Aynı seriye birden fazla fatura kesildiyse 🧾 ile ayrı ayrı girin.</p>
     <p class="hint fgkis" style="margin:6px 0 0"><kbd>Enter</kbd> alt satır · <kbd>Tab</kbd> sağdaki hücre · <kbd>Ctrl+V</kbd> Excel'den kopyalanan sütunu aşağı doğru doldurur · <kbd>Ctrl+Z</kbd> son değişikliği geri al</p></div>
     <div id="fgDurum" class="fgDurum noprint">${fgDurumH()}</div>`;
@@ -1148,6 +1154,90 @@ function vFatura(){
     r+=`<tr class="t ara"><td class="l" colspan="${C}">${esc(cname(g.cid))} — ara toplam: <span style="font-weight:400">${ozet(A.o,A.f,A.t)}</span></td></tr>`});
   r+=`<tr class="t"><td class="l" colspan="${C}">Genel toplam: <span style="font-weight:400">${ozet(G.o,G.f,G.t)}</span></td></tr></table></div></div>`;
   return r}
+// ── PDF'ten fatura al: seç → önizle → onayla. Onaylanmadan hiçbir şey yazılmaz. ──
+let FP=null;
+function fpSec(){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.multiple=true;i.onchange=()=>fpOku([...i.files]);i.click()}
+async function fpOku(dosyalar){if(!dosyalar.length)return;
+  FP={r:[],hata:[],bekle:true};fpCiz();
+  for(const d of dosyalar){try{const f=await FaturaOku.oku(await d.arrayBuffer());
+      if(!f.satirlar.length){FP.hata.push(d.name+': fatura satırı bulunamadı; düzeni farklı olabilir.');continue}
+      f.uyari.forEach(u=>FP.hata.push(d.name+': '+u));
+      f.satirlar.forEach(x=>{const r={...x,dosya:d.name,no:f.no,tarih:f.tarih,tip:f.tip,urun:fpUrun(x,f.metin),ay:null,sec:true,zorla:false};r.ay=fpAy(r);FP.r.push(r)})}
+    catch(e){FP.hata.push(d.name+': okunamadı — '+(e&&e.message||e))}}
+  FP.bekle=false;fpPlan(FP.r);FP.r.forEach(r=>{r.sec=!r.pl.hata&&!r.pl.ayni});fpCiz()}
+const fpUrunler=()=>S.customers.flatMap(c=>entries(c.id));
+// Yalnızca kod ya da ad birebir tutuyorsa kendiliğinden seçilir ("5 MG" ile "10 MG" karışmasın); yoksa kullanıcı seçer
+function fpUrun(x,metin){const n=FaturaOku.norm,l=fpUrunler();let a=x.kod?l.filter(e=>nc(e.code)===nc(x.kod)):[];if(!a.length)a=l.filter(e=>n(e.name)===n(x.ad));
+  if(a.length>1){const m=n(metin),b=a.filter(e=>m.includes(n(cname(e.cid))));if(b.length)a=b}
+  return a.length===1?a[0].cid+'|'+a[0].k:''}
+const fpE=r=>r.urun?fpUrunler().find(e=>e.cid+'|'+e.k===r.urun):null;
+function fpAylar(r){const e=fpE(r);return e?M().map((m,i)=>i).filter(i=>e.o[i]>0):[]}
+// Ay: fatura tarihinin ayı; o ay siparişi yoksa kullanıcı seçer
+function fpAy(r){const a=fpAylar(r);if(!r.tarih)return null;const mk=+r.tarih.slice(0,4)+'-'+(+r.tarih.slice(5,7)-1);const i=a.find(i=>mkey(S.start.y,S.start.m,i)===mk);return i===undefined?null:i}
+const fpP=s=>String(s||'').trim().toLocaleUpperCase('tr');
+const fpBos=x=>!x||(!hasV(x.q)&&!hasV(x.t)&&!(x.f&&x.f.length));
+// Her satırın nereye yazılacağını belirler (aynı listedeki önceki satırları da hesaba katar). yaz=true ise yazar.
+function fpPlan(rs,yaz){const tas={};
+  const nolar=new Set();Object.values(S.series||{}).forEach(c=>Object.entries(c||{}).forEach(([k,a])=>Object.values(a||{}).forEach(l=>(l||[]).forEach(x=>{if(!fpBos(x)){if(x.no)nolar.add(k+'|'+x.no+'|'+fpP(x.p));(x.f||[]).forEach(y=>{if(y.no)nolar.add(k+'|'+y.no+'|'+fpP(x.p))})}}))));
+  rs.forEach(r=>{const pl=r.pl={uy:[]},e=fpE(r);
+    if(!e){pl.hata='Programda bu adla ürün bulunamadı — listeden seçin.';return}
+    if(r.ay===null||!(e.o[r.ay]>0)){pl.hata=fpAylar(r).length?'Fatura ayında bu ürünün siparişi yok — ayı seçin.':'Bu ürünün siparişi yok.';return}
+    if(r.para!=='TL'){pl.hata='Tutar '+r.para+' cinsinden; elle girin.';return}
+    if(/^[İI]ADE/.test(r.tip)){pl.hata='İade faturası; elle girin.';return}
+    const inf=serInfo(e.cid,e.k,r.ay);if(!inf.calc){pl.hata='Parti büyüklüğü tanımlı değil ("Ürün / Parti Tanımı").';return}
+    const id=e.cid+'|'+e.k+'|'+r.ay,t=tas[id]=tas[id]||{rows:JSON.parse(JSON.stringify(inf.rows)),n:inf.count,q:inf.q};
+    const pk=fpP(r.parti);
+    pl.ayni=(r.no&&nolar.has(e.k+'|'+r.no+'|'+pk))||t.rows.some(x=>!fpBos(x)&&fpP(x.p)===pk&&[x,...(x.f||[])].some(y=>!(y.no&&r.no&&y.no!==r.no)&&+y.q===r.q&&Math.abs((+y.t||0)-r.tutar)<0.01));
+    let j=pk?t.rows.findIndex(x=>x&&fpP(x.p)===pk):-1;
+    if(j<0){j=0;while(j<t.n&&!(fpBos(t.rows[j])&&!fpP((t.rows[j]||{}).p)))j++}
+    pl.j=j;pl.ek=!fpBos(t.rows[j]);pl.yeni=j>=t.n;
+    if(yaz?!(r.sec&&(!pl.ayni||r.zorla)):r.sec===false)return;
+    while(t.rows.length<=j)t.rows.push({q:'',t:'',n:''});if(pl.yeni)t.n=j+1;
+    const x=t.rows[j],y={q:r.q,t:r.tutar,d:r.tarih||'',...(r.no?{no:r.no}:{})};
+    if(pl.ek){if(!x.f)x.f=[{q:hasV(x.q)?x.q:'',t:hasV(x.t)?x.t:'',d:x.d||'',...(x.no?{no:x.no}:{})}];delete x.no;x.f.push(y);fatCalc(x)}
+    else{delete x.f;Object.assign(x,y)}
+    if(!x.p)x.p=r.parti||'';if(!x.n)x.n=r.no||'';t.q+=r.q;t.e=e;t.ay=r.ay;t.calc=inf.calc;t.yaz=true;
+    if(r.no)nolar.add(e.k+'|'+r.no+'|'+pk);
+    if(!r.parti)pl.uy.push('Parti no okunamadı');if(!r.tarih)pl.uy.push('Fatura tarihi okunamadı');
+    if(r.birim&&!/^kutu$/i.test(r.birim))pl.uy.push('Birim: '+r.birim);
+    if(+x.q>inf.batch)pl.uy.push('Serinin toplamı parti büyüklüğünü ('+fq(inf.batch)+') aşıyor');
+    if(t.q>inf.q0)pl.uy.push('Ayın toplamı siparişi ('+fq(inf.q0)+') aşıyor')});
+  if(!yaz)return;
+  const geri=[],mkS=i=>mkey(S.start.y,S.start.m,i);
+  Object.values(tas).filter(t=>t.yaz).forEach(t=>{const b={c:t.e.cid,k:t.e.k,i:t.ay},mk=mkS(t.ay),nk=b.c+'|'+b.k+'|'+mk;
+    const eski=((S.series[b.c]||{})[b.k]||{})[mk]||[],kc=JSON.parse(JSON.stringify(eski));
+    geri.push({b,mk,arr:kc,ser:(S.serN||{})[nk]?{...S.serN[nk]}:null,fi:((S.actual[b.c]||{})[b.k]||[])[b.i]});
+    t.rows.forEach((x,j)=>['q','t','p','d','n'].forEach(f=>{if(String((kc[j]||{})[f]??'')!==String(x[f]??''))FGDG.add(fgK(b,j,f))}));
+    S.series[b.c]=S.series[b.c]||{};const kk=S.series[b.c][b.k]=S.series[b.c][b.k]||{};
+    kk[mk]=[...t.rows,...eski.slice(t.rows.length)];
+    if(t.n>serInfo(b.c,b.k,b.i).count)serSetN(b,t.n,t.calc);serSync(b)});
+  if(geri.length)FGU.push({key:'pdf'+Date.now(),toplu:geri});
+  return geri}
+function fpGeri(u){u.toplu.forEach(g=>{S.series[g.b.c][g.b.k][g.mk]=g.arr;S.serN=S.serN||{};const nk=g.b.c+'|'+g.b.k+'|'+g.mk;if(g.ser)S.serN[nk]=g.ser;else delete S.serN[nk];
+    const a=(S.actual[g.b.c]||{})[g.b.k];if(a)a[g.b.i]=g.fi||0;[...FGDG].forEach(k=>{if(k.startsWith(fgK(g.b,'','').slice(0,-1)))FGDG.delete(k)})});save();render()}
+function fpKapat(){FP=null;fpCiz()}
+function fpKaydet(){if(!FP)return;if(RO){alert('Fatura Girişi düzenlemesi şu an sizde değil; hiçbir şey yazılmadı.');return}
+  const g=fpPlan(FP.r,true),n=FP.r.filter(r=>r.sec&&!r.pl.hata&&(!r.pl.ayni||r.zorla)).length;if(!g||!g.length){fpCiz();return}
+  save();islemNot('Fatura','PDF\'ten '+n+' fatura satırı alındı');FG.m=g[0].b.i;FG.c='all';FG.d='all';FG.q='';FG.sabitK=null;T='fatura';fpKapat();render();
+  const i=document.querySelector('table.fgt input.fgdeg');if(i)i.closest('tr').scrollIntoView({block:'center'})}
+function fpDeg(n,f,v){const r=FP.r[n];if(f==='urun'){r.urun=v;r.ay=fpAy(r);r.sec=true}else if(f==='ay'){r.ay=v===''?null:+v;r.sec=true}else{r.sec=v;r.zorla=v&&!!r.pl.ayni}
+  fpPlan(FP.r);if(f!=='sec'&&(r.pl.hata||r.pl.ayni)){r.sec=false;fpPlan(FP.r)}fpCiz()}
+function fpCiz(){let k=document.getElementById('fpK');if(!FP){if(k)k.remove();return}
+  if(!k){k=document.createElement('div');k.id='fpK';k.className='noprint';document.body.appendChild(k)}
+  const eskiY=(k.querySelector('.fpL')||{}).scrollTop||0,ur=FP.bekle?[]:fpUrunler(),n=FP.r.filter(r=>r.sec&&!r.pl?.hata).length;
+  const kart=(r,i)=>{const p=r.pl,sec=r.sec&&!p.hata;
+    return `<div class="fpS${sec?' on':''}"><label class="fpC"><input type="checkbox" ${sec?'checked':''} ${p.hata?'disabled':''} onchange="fpDeg(${i},'sec',this.checked)" aria-label="Bu satırı al"></label><div class="fpG">
+      <div class="fpB"><b>${esc(r.ad||'(ürün adı okunamadı)')}</b><span class="hint">${esc(r.no||'Fatura no okunamadı')}${r.tarih?' · '+r.tarih.split('-').reverse().join('.'):''}</span></div>
+      <div class="fpD"><span>Miktar <b>${fq(r.q)}</b></span><span>Tutar <b>${fmt2(r.tutar)}</b> TL <small class="hint">KDV hariç</small></span><span>Parti <b>${esc(r.parti||'—')}</b></span></div>
+      <div class="fpD"><label>Ürün <select onchange="fpDeg(${i},'urun',this.value)"><option value="">— seçin —</option>${ur.map(e=>`<option value="${esc(e.cid+'|'+e.k)}" ${r.urun===e.cid+'|'+e.k?'selected':''}>${esc(e.code)} · ${esc(e.name)} (${esc(cname(e.cid))})</option>`).join('')}</select></label>
+        <label>Ay <select onchange="fpDeg(${i},'ay',this.value)"><option value="">— seçin —</option>${fpAylar(r).map(a=>`<option value="${a}" ${r.ay===a?'selected':''}>${esc(M()[a])}</option>`).join('')}</select></label></div>
+      ${p.hata?`<div class="neg">⚠ ${esc(p.hata)}</div>`:p.ayni&&!r.zorla?'<div class="neg">⚠ Bu fatura zaten girilmiş. Yine de almak için işaretleyin.</div>':`<div class="fpH">→ ${p.j+1}. seri${p.ek?' (aynı parti: ek fatura olarak)':p.yeni?' (yeni satır açılır)':''}</div>`}
+      ${p.uy.length&&!(p.ayni&&!r.zorla)?`<div class="fpU">⚠ ${p.uy.map(esc).join(' · ')}</div>`:''}</div></div>`};
+  k.innerHTML=`<div class="fpP" role="dialog" aria-modal="true" aria-label="PDF'ten fatura al"><h3 style="margin:0">PDF'ten fatura al</h3>
+    ${FP.bekle?'<p class="hint">Okunuyor…</p>':`<p class="hint" style="margin:4px 0 10px">Okunan bilgileri kontrol edin. Aktarmadan hiçbir şey kaydedilmez.</p>
+    ${FP.hata.length?`<div class="fpU" style="margin-bottom:8px">${FP.hata.map(h=>'⚠ '+esc(h)).join('<br>')}</div>`:''}<div class="fpL">${FP.r.map(kart).join('')}</div>`}
+    <div class="fpA"><button onclick="fpKapat()">Vazgeç</button><button class="pr" ${n?'':'disabled'} onclick="fpKaydet()">${n?n+' satırı aktar':'Aktarılacak satır yok'}</button></div></div>`;
+  const l=k.querySelector('.fpL');if(l)l.scrollTop=eskiY}
 function fgKartlar(){const {mi,all}=fgVeri(),ay=esc(M()[mi]);
   const o=all.reduce((a,x)=>a+x.inf.q0,0),f=all.reduce((a,x)=>a+x.inf.q,0),t=all.reduce((a,x)=>a+x.inf.t,0),b=all.filter(x=>x.d==='bek').length,k=all.filter(x=>x.d==='kis').length;
   const sr=all.reduce((a,x)=>a+x.inf.count,0),sg=all.reduce((a,x)=>a+x.inf.rows.filter(y=>hasV(y.q)).length,0);
@@ -1170,7 +1260,7 @@ let fgYT=null;function fgYenile(){clearTimeout(fgYT);fgYT=setTimeout(()=>{if(T!=
   if(a&&a.tagName==='INPUT'&&a.closest('table.fgt')&&a.value!==a.defaultValue){fgYenile();return}
   const key=a&&a.dataset&&a.dataset.c&&a.dataset.k?[a.dataset.k,a.dataset.j,a.dataset.c]:null,ss=key?a.selectionStart:null,se=key?a.selectionEnd:null,y=scrollY;
   render();scrollTo(0,y);if(key){const n=[...document.querySelectorAll('table.fgt input[data-k]')].find(i=>i.dataset.k===key[0]&&i.dataset.j===key[1]&&i.dataset.c===key[2]);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(ss,se)}catch(e){}}}},900)}
-function fgGeriAl(){const u=FGU.pop();if(!u)return;setSerB(u.b,u.r,u.f,u.eski);if(!FGU.some(x=>x.key===u.key))FGDG.delete(u.key);render()}
+function fgGeriAl(){const u=FGU.pop();if(!u)return;if(u.toplu){fpGeri(u);return}setSerB(u.b,u.r,u.f,u.eski);if(!FGU.some(x=>x.key===u.key))FGDG.delete(u.key);render()}
 function fgGirdiler(c){return [...document.querySelectorAll('table.fgt input[data-c="'+c+'"]')].filter(i=>!i.readOnly)}
 function fgTus(e){const i=e.target;if(!i||i.tagName!=='INPUT'||!i.dataset.c)return;
   if(e.key==='Enter'){e.preventDefault();const l=fgGirdiler(i.dataset.c),k=l.indexOf(i),n=l[k+(e.shiftKey?-1:1)];
