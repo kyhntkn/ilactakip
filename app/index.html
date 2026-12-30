@@ -203,15 +203,10 @@ tr.dl-w td{background:rgba(48,164,108,.10)}tr.dl-e td{background:rgba(224,49,49,
 .dflej i.w,td.dfc.w{background:rgba(48,164,108,.30)}.dflej i.e,td.dfc.e{background:rgba(224,49,49,.26)}.dflej i.up,td.dfc.up{background:rgba(48,164,108,.12)}.dflej i.dn,td.dfc.dn{background:rgba(224,49,49,.10)}
 td.dfc.w.up{background:rgba(48,164,108,.30)}td.dfc.e.dn{background:rgba(224,49,49,.26)}
 table.dfgrid td.dfc{cursor:pointer;line-height:1.2}table.dfgrid td.dfc small{display:block;font-size:11px;color:var(--mut);white-space:nowrap}table.dfgrid td.dfsame{color:var(--mut2)}
-.bgGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}@media(max-width:1100px){.bgGrid{grid-template-columns:1fr}}
-.bgTarih{margin:0 0 10px 2px}.bgK{margin:0}.bgK h3{margin:0}.bgB{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bgK>.hint{margin:4px 0 8px}
-.bgSat{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}.bgMet{flex:1;min-width:0;display:flex;flex-direction:column}
-.bgMet b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bgMet small{font-size:12px;color:var(--mut)}.bgSag{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-button.bgGir{padding:4px 12px;font-size:12px}button.bgLink{margin-top:8px;border:0;background:none;color:var(--acc,#1e3a5f);font-weight:600;padding:4px 0;cursor:pointer}.bgBos{color:var(--mut);font-size:13px;margin:8px 0}
 .fgDurum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 12px;padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-size:13px}.fgDurum:empty{display:none}
 .fgsv.ok{color:var(--pos)}.fgsv.bek{color:#b26b00}.fgsv.hat{color:var(--neg)}
 table.fgt input.fgdeg{background:#fff4c2!important;border-color:#e0b400!important}html[data-theme=dark] table.fgt input.fgdeg{background:#4a3d00!important;color:#fff}
-table.fgt.sik td{padding-top:2px;padding-bottom:2px}table.fgt.sik td .hint{display:none}table.fgt.sik input{padding:2px 6px}
+table.fgt.sik td{padding-top:2px;padding-bottom:2px}table.fgt.sik tr.fgs td .hint{display:none}table.fgt.sik input{padding:2px 6px}
 .fgkis kbd{border:1px solid var(--bd);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:inherit;font-size:11px;background:var(--card)}
 .onw{position:relative}.onB{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:2px 10px 2px 2px;cursor:pointer;font:inherit;font-size:12px}
 .onAv{display:flex}.onAv span,.onA{width:24px;height:24px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;border:2px solid var(--card)}.onAv span+span{margin-left:-7px}
@@ -223,7 +218,9 @@ table.fgt.sik td{padding-top:2px;padding-bottom:2px}table.fgt.sik td .hint{displ
 .bch button{padding:1px 9px;font-size:11px;border-radius:999px}.bch.mine:has(button),.bch.dis:has(button){padding-right:4px}
 #gunBar{display:none}#gunBar.on{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 18px;background:#e8f1fb;border-bottom:1px solid #c9dcf1;color:#123;font-size:13px}html[data-theme=dark] #gunBar.on{background:#14304d;color:#e3e9ef;border-color:#1f4a75}
 #gunBar details{font-size:12px}.fgRO{background:var(--warnbg,#fff8e6);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-table.fgt td{vertical-align:middle}table.fgt tr.fgc td{background:var(--th);font-weight:700;padding-top:9px}table.fgt tr.fgilk td{border-top:2px solid var(--bd)}
+table.fgt{width:100%;max-width:1100px}table.fgt td,table.fgt th{padding-left:5px;padding-right:5px}table.fgt td.noprint button{padding:2px 6px!important}table.fgt tr.fgu td{border-top:2px solid var(--bd);background:var(--card);padding-top:10px}
+.fguB{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}.fgkod{color:var(--mut);font-variant-numeric:tabular-nums}.fgad{font-size:14px}
+table.fgt tr.fgs td:first-child{color:var(--mut);padding-left:18px;white-space:nowrap}table.fgt td{vertical-align:middle}table.fgt tr.fgc td{background:var(--th);font-weight:700;padding-top:9px}table.fgt tr.fgilk td{border-top:2px solid var(--bd)}
 table.fgt td.fgtek{border-top:0}table.fgt input{padding:3px 6px}
 .fgd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}.fgb{background:rgba(229,72,77,.13);color:#c62a2f}.fgk{background:rgba(247,107,21,.15);color:#bd4b00}.fgtm{background:rgba(48,164,108,.15);color:#18794e}.vseg button small{opacity:.75;font-weight:500}
 table.dfgrid .dftop{border-left:2px solid var(--bd);background:var(--th);line-height:1.2;white-space:nowrap}table.dfgrid td.dftop small{display:block;font-size:11px;font-weight:400;color:var(--mut)}
@@ -295,7 +292,7 @@ let FH=null,FS='Bağlı değil',NEEDP=false,tm;
 let RO=DESK&&!!(window.desktop.status0&&window.desktop.status0.mode==='view'),LASTJ=DESK?window.desktop.initial:null,ST=DESK?window.desktop.status0:null;
 const RO_TABS=['yukle','manuel','tanim','urun','sil','fatura'];
 // Bölümler: genel düzenleme bir kişide; Fatura Girişi ve Forecast ayrıca başka biri tarafından düzenlenebilir (store.js'deki BOLUMLER ile aynı)
-const BOLK={fatura:['series','actual'],forecast:['fc','fcEsik']},BOLAD={genel:'Genel düzenleme',fatura:'Fatura Girişi',forecast:'Forecast'};
+const BOLK={fatura:['series','actual','serN'],forecast:['fc','fcEsik']},BOLAD={genel:'Genel düzenleme',fatura:'Fatura Girişi',forecast:'Forecast'};
 const TAB_BOL={fatura:['fatura'],forecast:['forecast'],manuel:['genel','fatura'],sil:['genel','fatura']};
 const tabBol=t=>TAB_BOL[t]||['genel'];
 const sahip=()=>!DESK?['genel','fatura','forecast']:IZLEYICI?[]:(ST&&Array.isArray(ST.sahip)?ST.sahip:(ST&&ST.mode==='view'?[]:['genel','fatura','forecast']));
@@ -350,8 +347,8 @@ function paintMode(st){const e=document.querySelector('#modeBar');if(!e)return;
 // Başkasından veri gelince ekranı yenile; o an bir hücreye yazılıyorsa yazma bitene kadar bekle
 let ybT=null;function yenileBekle(){clearTimeout(ybT);ybT=setTimeout(()=>{const a=document.activeElement;
   if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.closest('#app')&&a.value!==a.defaultValue){yenileBekle();return}
-  const key=a&&a.dataset&&a.dataset.c?[a.dataset.b,a.dataset.j,a.dataset.c]:null,y=scrollY;render();scrollTo(0,y);
-  if(key){const n=document.querySelector(`#app input[data-b="${key[0]}"][data-j="${key[1]}"][data-c="${key[2]}"]`);if(n)n.focus({preventScroll:true})}},600)}
+  const key=a&&a.dataset&&a.dataset.c&&a.dataset.k?[a.dataset.k,a.dataset.j,a.dataset.c]:null,y=scrollY;render();scrollTo(0,y);
+  if(key){const n=[...document.querySelectorAll('#app input[data-k]')].find(i=>i.dataset.k===key[0]&&i.dataset.j===key[1]&&i.dataset.c===key[2]);if(n)n.focus({preventScroll:true})}},600)}
 // ── Kim çevrimiçi ──
 const SAYFA_AD=k=>({bugun:'Bugün',genel:'Tüm Müşteriler',musteri:'Müşteri Detay',karsi:'Bütçe Karşılaştırma',aylik:'Aylık Rapor',grafik:'Grafik',degisim:'Sipariş Değişiklikleri',arsiv:'Arşiv',fatura:'Fatura Girişi',yukle:'Excel Yükle',forecast:'Forecast Girişi / Onay',manuel:'Manuel Giriş',tanim:'Müşteri Tanımla',urun:'Ürün / Parti Tanımı',sil:'Veri Sil',rapor:'Yedek / Rapor',sirket:'Şirket Bilgileri',kullanicilar:'Kullanıcılar',islemler:'İşlem Kaydı'})[k]||'';
 const basH=ad=>String(ad||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toLocaleUpperCase('tr');
@@ -571,7 +568,7 @@ window.addEventListener('scroll',()=>tabloDuzen(false),{passive:true});
 window.addEventListener('resize',()=>tabloDuzen(true));
 document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('tkay'))tabloDuzen(false)},{capture:true,passive:true});
 new MutationObserver(()=>{clearTimeout(navInit.t);navInit.t=setTimeout(()=>{navInit();tabloDuzen(true)},0)}).observe(document.getElementById('app'),{childList:true,subtree:true});
-let T='bugun',cur=null,SAYFA='';
+let T='genel',cur=null,SAYFA='';
 const fmt=n=>(n||0).toLocaleString('tr-TR',{maximumFractionDigits:0});
 const pct=(a,b)=>b?(a-b)/b*100:null;
 // Fark yüzdesi tek biçimde: +%6,6 (artış) · −%4,2 (düşüş) · %0,0 (değişiklik yok); kartlarda aynı değer ▲/▼ ile gösterilir
@@ -1095,8 +1092,13 @@ const FGD={bek:['Bekliyor','fgb'],kis:['Kısmi','fgk'],tam:['Tamamlandı','fgtm'
 function fgUrunler(mi,cids){const out=[];
   (cids||S.customers.map(c=>c.id)).forEach(cid=>entries(cid).forEach(e=>{if(!(e.o[mi]>0))return;const inf=serInfo(e.cid,e.k,mi);out.push({e,inf,d:fgDurum(inf)})}));
   return out}
+// Süzgeç (Bekliyor / Kısmi / Tamamlandı, arama) seçildiği andaki ürünleri sabitler: giriş yapınca ürünün durumu değişse de
+// ürün listeden kaybolmaz; liste ancak süzgeç, ay ya da müşteri değişince yeniden hesaplanır.
+const fgAnahtar=x=>x.e.cid+'|'+x.e.k;
 function fgVeri(){const mi=fgAy(),all=fgUrunler(mi,FG.c==='all'?null:[FG.c]),q=FG.q.trim().toLocaleLowerCase('tr');
-  const list=all.filter(x=>(FG.d==='all'||x.d===FG.d)&&(!q||(x.e.name+' '+x.e.code).toLocaleLowerCase('tr').includes(q)));
+  const fk=[mi,FG.c,FG.d,q].join('|');
+  if(FG.sabitK!==fk||!FG.sabit){FG.sabitK=fk;FG.sabit=new Set(all.filter(x=>(FG.d==='all'||x.d===FG.d)&&(!q||(x.e.name+' '+x.e.code).toLocaleLowerCase('tr').includes(q))).map(fgAnahtar))}
+  const list=FG.d==='all'&&!q?all:all.filter(x=>FG.sabit.has(fgAnahtar(x)));
   return {mi,all,list}}
 function fgGit(c,m){FG.c=c||'all';if(m!==undefined)FG.m=m;FG.d='all';FG.q='';T='fatura';render()}
 function vFatura(){
@@ -1105,7 +1107,7 @@ function vFatura(){
   let r=`<div class="card noprint"><div class="row">
     <label>Ay: <select onchange="FG.m=+this.value;render()">${M().map((m,i)=>`<option value="${i}" ${mi===i?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
     <label>Müşteri: <select onchange="FG.c=this.value;render()"><option value="all">Tüm müşteriler</option>${S.customers.map(c=>`<option value="${c.id}" ${FG.c===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-    <span class="vseg fgseg">${[['all','Tümü',all.length],['bek','Bekliyor',cnt('bek')],['kis','Kısmi',cnt('kis')],['tam','Tamamlandı',cnt('tam')]].map(([k,l,n])=>`<button class="${FG.d===k?'on':''}" onclick="FG.d='${k}';render()">${l} <small>${n}</small></button>`).join('')}</span>
+    <span class="vseg fgseg">${[['all','Tümü',all.length],['bek','Bekliyor',cnt('bek')],['kis','Kısmi',cnt('kis')],['tam','Tamamlandı',cnt('tam')]].map(([k,l,n])=>`<button class="${FG.d===k?'on':''}" onclick="FG.d='${k}';FG.sabitK=null;render()">${l} <small>${n}</small></button>`).join('')}</span>
     <label>Ara: <input type="search" placeholder="Ürün adı / kodu" value="${esc(FG.q)}" oninput="FG.q=this.value;clearTimeout(window._fgT);window._fgT=setTimeout(()=>{render();const i=document.querySelector('.fgara');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)" class="fgara" style="width:190px"></label>
     <span class="vseg" style="margin-left:auto" title="Satır aralığı"><button class="${FGS?'on':''}" onclick="fgSik(1)">Sıkı</button><button class="${FGS?'':'on'}" onclick="fgSik(0)">Rahat</button></span></div>
     <p class="hint" style="margin:0">${esc(M()[mi])} ayında siparişi olan ürünler. Her ürün için sipariş ÷ parti büyüklüğü kadar seri satırı açılır; Fiili Miktar toplamı Fiili tablosuna otomatik aktarılır. Aynı seriye birden fazla fatura kesildiyse 🧾 ile ayrı ayrı girin.</p>
@@ -1116,29 +1118,35 @@ function vFatura(){
       ${o.by&&!o.genel?`<button onclick="bolumIste('fatura')">Düzenleme hakkını iste</button>`:o.iddia?'<span class="hint">O kişi bu ekrandan ayrıldıktan 2 dakika sonra düzenlemeyi alabilirsiniz.</span>':`<button class="pr" onclick="bolumAl('fatura')">Fatura Girişi'ni düzenle</button>`}</div>`+r}
   SB=[];
   if(!list.length)return r+`<div class="card"><p class="hint">${all.length?'Seçilen filtreye uyan ürün yok.':esc(M()[mi])+' ayında siparişi olan ürün yok.'}</p></div>`;
-  const C=11;
-  r+=`<div class="card"><h3>Fatura girişi — ${esc(M()[mi])} <small class="hint">${list.length} ürün</small></h3><div class="tw"><table class="fgt${FGS?' sik':''}" onkeydown="fgTus(event)" onpaste="fgYapistir(event)"><tr><th class="l">Malzeme Kodu</th><th class="l">Ürün Adı</th><th>Sipariş</th><th class="l">Durum</th><th class="l">Seri</th><th>Fiili Miktar</th><th>Tutar TL</th><th class="l">Parti No</th><th class="l">Fatura Tarihi</th><th class="l">Açıklama</th><th class="noprint"></th></tr>`;
-  let G={o:0,f:0,t:0,n:0};
+  const C=7;
+  r+=`<div class="card"><h3>Fatura girişi — ${esc(M()[mi])} <small class="hint">${list.length} ürün</small></h3><div class="tw"><table class="fgt${FGS?' sik':''}" onkeydown="fgTus(event)" onpaste="fgYapistir(event)"><tr><th class="l">Seri</th><th>Fiili Miktar</th><th>Tutar TL</th><th class="l">Parti No</th><th class="l">Fatura Tarihi</th><th class="l">Açıklama</th><th class="noprint"></th></tr>`;
+  let G={o:0,f:0,t:0};
   const byC=[];list.forEach(x=>{let g=byC.find(g=>g.cid===x.e.cid);if(!g)byC.push(g={cid:x.e.cid,l:[]});g.l.push(x)});
+  const ozet=(o,f,t)=>`Sipariş <b>${fq(o)}</b> · Girilen <b>${fq(f)}</b>${o?' · %'+Math.round(f/o*100):''}${t?' · <b>'+fmt2(t)+'</b> TL':''}`;
   byC.forEach(g=>{let A={o:0,f:0,t:0};
-    r+=`<tr class="fgc"><td class="l" colspan="2">${esc(cname(g.cid))} <span class="hint">· ${g.l.length} ürün</span></td><td colspan="${C-2}"></td></tr>`;
+    r+=`<tr class="fgc"><td class="l" colspan="${C}">${esc(cname(g.cid))} <span class="hint">· ${g.l.length} ürün</span></td></tr>`;
     g.l.forEach(({e,inf,d})=>{const bi=SB.length;SB.push({c:e.cid,k:e.k,i:mi,batch:inf.batch});
-      A.o+=inf.q0;A.f+=inf.q;A.t+=inf.t;
+      A.o+=inf.q0;A.f+=inf.q;A.t+=inf.t;const dk=esc(e.cid+'|'+e.k);
       const pct=inf.q0?Math.round(inf.q/inf.q0*100):0,dz=`<span class="fgd ${FGD[d][1]}">${FGD[d][0]}${d==='kis'?' %'+pct:''}</span>`;
-      const bas=(j)=>j?`<td class="l fgtek"></td><td class="l fgtek"></td><td class="fgtek"></td><td class="fgtek"></td>`:`<td class="l">${esc(e.code)}</td><td class="l"><b>${esc(e.name)}</b>${inf.batch?`<div class="hint">Parti ${fq(inf.batch)} · ${inf.calc} seri</div>`:''}</td><td>${fq(inf.q0)}</td><td class="l">${dz}</td>`;
-      if(!inf.batch){r+=`<tr class="fgilk">${bas(0)}<td class="l" colspan="6"><span class="neg">Parti büyüklüğü tanımlı değil</span> <span class="hint">— "Ürün / Parti Tanımı" sekmesinden girin.</span></td><td class="noprint"></td></tr>`;return}
-      if(!inf.count){r+=`<tr class="fgilk">${bas(0)}<td class="l hint" colspan="6">Seri satırı yok.</td><td class="noprint"><button onclick="addSerRow(${bi})" style="padding:2px 8px">+ Seri</button></td></tr>`;return}
+      const kalan=inf.q0-inf.q>0&&inf.has?`<span class="hint">Kalan <b>${fq(inf.q0-inf.q)}</b></span>`:'';
+      // Ürün başlığı: tek satır, tüm bilgiler; giriş alanları hemen altındaki seri satırlarında
+      r+=`<tr class="fgu"><td class="l" colspan="${C}"><div class="fguB"><span class="fgkod">${esc(e.code)}</span><b class="fgad">${esc(e.name)}</b>
+        <span>Sipariş <b>${fq(inf.q0)}</b></span>${inf.batch?`<span class="hint">Parti ${fq(inf.batch)} · ${inf.calc} seri</span>`:''}<span>Girilen <b>${fq(inf.q)}</b></span>${kalan}${dz}</div></td></tr>`;
+      if(!inf.batch){r+=`<tr><td class="l" colspan="${C-1}"><span class="neg">Parti büyüklüğü tanımlı değil</span> <span class="hint">— "Ürün / Parti Tanımı" sekmesinden girin.</span></td><td class="noprint"></td></tr>`;return}
+      if(!inf.count){r+=`<tr><td class="l hint" colspan="${C-1}">Seri satırı yok.</td><td class="noprint"><button tabindex="-1" onclick="addSerRow(${bi})" style="padding:2px 8px">+ Seri</button></td></tr>`;return}
       for(let j=0;j<inf.count;j++){const x=inf.rows[j]||{},qv=hasV(x.q)?x.q:'',tv=hasV(x.t)?x.t:'';
+        const at=c=>`data-c="${c}" data-b="${bi}" data-j="${j}" data-k="${dk}" class="${fgDg(bi,j,c)}"`;
         const hf=!!(x.f&&x.f.length),open=hf&&FX.has(fxKey(SB[bi],j)),RS='readonly tabindex="-1" class="sumro" title="Faturalardan otomatik (🧾)"';
-        const qIn=hf?`<input id="sq${bi}_${j}" type="text" ${RS} style="width:105px;text-align:right" value="${qv===''?'':fq(+qv)}">`:`<input type="text" inputmode="decimal" autocomplete="off" data-c="q" data-b="${bi}" data-j="${j}" class="${fgDg(bi,j,'q')}" style="width:105px;text-align:right" value="${qv===''?'':fq(+qv)}" onchange="setSer(${bi},${j},'q',qVal(this.value));this.value=qVal(this.value)===''?'':fq(qVal(this.value))">`;
-        const tIn=hf?`<input id="st${bi}_${j}" type="text" ${RS} style="width:130px;text-align:right" value="${tv===''?'':fmt2(+tv)}">`:`<input type="text" inputmode="decimal" autocomplete="off" data-c="t" data-b="${bi}" data-j="${j}" class="${fgDg(bi,j,'t')}" style="width:130px;text-align:right" value="${tv===''?'':fmt2(+tv)}" onchange="setSer(${bi},${j},'t',tlVal(this.value));this.value=this.value?fmt2(tlVal(this.value)):''">`;
-        const dIn=hf?`<input id="sd${bi}_${j}" type="date" ${RS} style="width:135px" value="${esc(x.d||'')}">`:`<input type="date" data-c="d" data-b="${bi}" data-j="${j}" class="${fgDg(bi,j,'d')}" style="width:135px" value="${esc(x.d||'')}" onchange="setSer(${bi},${j},'d',this.value)">`;
-        const fb=hf?`<button title="Faturaları göster / gizle" onclick="togFat(${bi},${j})" style="padding:2px 7px">🧾 ${x.f.length} ${open?'▴':'▾'}</button>`:`<button title="Bu seriye ek fatura gir (mevcut giriş 1. fatura olur)" onclick="addFat(${bi},${j})" style="padding:2px 7px">🧾 +</button>`;
-        r+=`<tr class="${j?'':'fgilk'}">${bas(j)}<td class="l">${j+1}. seri</td><td>${qIn}</td><td>${tIn}</td><td class="l"><input type="text" data-c="p" data-b="${bi}" data-j="${j}" class="${fgDg(bi,j,'p')}" style="width:110px" value="${esc(x.p||'')}" onchange="setSer(${bi},${j},'p',this.value)"></td><td class="l">${dIn}</td><td class="l"><input type="text" data-c="n" data-b="${bi}" data-j="${j}" class="${fgDg(bi,j,'n')}" style="width:170px" value="${esc(x.n||'')}" onchange="setSer(${bi},${j},'n',this.value)"></td><td class="noprint" style="white-space:nowrap">${fb} <button title="Bu satırı sil" onclick="delSer(${bi},${j})" style="padding:2px 7px;color:#b3261e">🗑</button>${j===inf.count-1?` <button title="Seri satırı ekle" onclick="addSerRow(${bi})" style="padding:2px 7px">+</button>`:''}</td></tr>`;
-        if(open)r+=fatRows(bi,j,x,4,6)}});
+        const qIn=hf?`<input id="sq${bi}_${j}" type="text" ${RS} style="width:92px;text-align:right" value="${qv===''?'':fq(+qv)}">`:`<input type="text" inputmode="decimal" autocomplete="off" ${at('q')} style="width:92px;text-align:right" value="${qv===''?'':fq(+qv)}" onchange="setSer(${bi},${j},'q',qVal(this.value));this.value=qVal(this.value)===''?'':fq(qVal(this.value))">`;
+        const tIn=hf?`<input id="st${bi}_${j}" type="text" ${RS} style="width:112px;text-align:right" value="${tv===''?'':fmt2(+tv)}">`:`<input type="text" inputmode="decimal" autocomplete="off" ${at('t')} style="width:112px;text-align:right" value="${tv===''?'':fmt2(+tv)}" onchange="setSer(${bi},${j},'t',tlVal(this.value));this.value=this.value?fmt2(tlVal(this.value)):''">`;
+        const dIn=hf?`<input id="sd${bi}_${j}" type="date" ${RS} style="width:128px" value="${esc(x.d||'')}">`:`<input type="date" ${at('d')} style="width:128px" value="${esc(x.d||'')}" onchange="setSer(${bi},${j},'d',this.value)">`;
+        // Düğmeler Tab sırasına girmez: Açıklama'dan Tab ile bir alttaki satıra geçilir, yanlışlıkla Enter ile satır silinmez
+        const fb=hf?`<button tabindex="-1" title="Faturaları göster / gizle" onclick="togFat(${bi},${j})" style="padding:2px 7px">🧾 ${x.f.length} ${open?'▴':'▾'}</button>`:`<button tabindex="-1" title="Bu seriye ek fatura gir (mevcut giriş 1. fatura olur)" onclick="addFat(${bi},${j})" style="padding:2px 6px">🧾</button>`;
+        r+=`<tr class="fgs"><td class="l" title="${j+1}. seri">${j+1}.</td><td>${qIn}</td><td>${tIn}</td><td class="l"><input type="text" ${at('p')} style="width:86px" value="${esc(x.p||'')}" onchange="setSer(${bi},${j},'p',this.value)"></td><td class="l">${dIn}</td><td class="l"><input type="text" ${at('n')} style="width:100%;min-width:80px;box-sizing:border-box" value="${esc(x.n||'')}" onchange="setSer(${bi},${j},'n',this.value)"></td><td class="noprint" style="white-space:nowrap">${fb} <button tabindex="-1" title="Bu satırı sil" onclick="delSer(${bi},${j})" style="padding:2px 7px;color:#b3261e">🗑</button>${j===inf.count-1?` <button tabindex="-1" title="Seri satırı ekle" onclick="addSerRow(${bi})" style="padding:2px 7px">+</button>`:''}</td></tr>`;
+        if(open)r+=fatRows(bi,j,x,1,5)}});
     G.o+=A.o;G.f+=A.f;G.t+=A.t;
-    r+=`<tr class="t ara"><td class="l" colspan="2">${esc(cname(g.cid))} — ara toplam</td><td>${fq(A.o)}</td><td class="l">${A.o?'%'+Math.round(A.f/A.o*100):''}</td><td></td><td>${fq(A.f)}</td><td>${fmt2(A.t)}</td><td colspan="3"></td><td class="noprint"></td></tr>`});
-  r+=`<tr class="t"><td class="l" colspan="2">Genel toplam</td><td>${fq(G.o)}</td><td class="l">${G.o?'%'+Math.round(G.f/G.o*100):''}</td><td></td><td>${fq(G.f)}</td><td>${fmt2(G.t)}</td><td colspan="3"></td><td class="noprint"></td></tr></table></div></div>`;
+    r+=`<tr class="t ara"><td class="l" colspan="${C}">${esc(cname(g.cid))} — ara toplam: <span style="font-weight:400">${ozet(A.o,A.f,A.t)}</span></td></tr>`});
+  r+=`<tr class="t"><td class="l" colspan="${C}">Genel toplam: <span style="font-weight:400">${ozet(G.o,G.f,G.t)}</span></td></tr></table></div></div>`;
   return r}
 function fgKartlar(){const {mi,all}=fgVeri(),ay=esc(M()[mi]);
   const o=all.reduce((a,x)=>a+x.inf.q0,0),f=all.reduce((a,x)=>a+x.inf.q,0),t=all.reduce((a,x)=>a+x.inf.t,0),b=all.filter(x=>x.d==='bek').length,k=all.filter(x=>x.d==='kis').length;
@@ -1160,8 +1168,8 @@ function fgDurumBoya(){const e=document.getElementById('fgDurum');if(e)e.innerHT
 // Durum rozetleri ve ara toplamlar için tabloyu kısa süre sonra yeniden çiz; o an yazılan hücre varsa bekle, odak ve imleç korunur
 let fgYT=null;function fgYenile(){clearTimeout(fgYT);fgYT=setTimeout(()=>{if(T!=='fatura')return;const a=document.activeElement;
   if(a&&a.tagName==='INPUT'&&a.closest('table.fgt')&&a.value!==a.defaultValue){fgYenile();return}
-  const key=a&&a.dataset&&a.dataset.c?[a.dataset.b,a.dataset.j,a.dataset.c]:null,ss=key?a.selectionStart:null,se=key?a.selectionEnd:null,y=scrollY;
-  render();scrollTo(0,y);if(key){const n=document.querySelector(`table.fgt input[data-b="${key[0]}"][data-j="${key[1]}"][data-c="${key[2]}"]`);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(ss,se)}catch(e){}}}},900)}
+  const key=a&&a.dataset&&a.dataset.c&&a.dataset.k?[a.dataset.k,a.dataset.j,a.dataset.c]:null,ss=key?a.selectionStart:null,se=key?a.selectionEnd:null,y=scrollY;
+  render();scrollTo(0,y);if(key){const n=[...document.querySelectorAll('table.fgt input[data-k]')].find(i=>i.dataset.k===key[0]&&i.dataset.j===key[1]&&i.dataset.c===key[2]);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(ss,se)}catch(e){}}}},900)}
 function fgGeriAl(){const u=FGU.pop();if(!u)return;setSerB(u.b,u.r,u.f,u.eski);if(!FGU.some(x=>x.key===u.key))FGDG.delete(u.key);render()}
 function fgGirdiler(c){return [...document.querySelectorAll('table.fgt input[data-c="'+c+'"]')].filter(i=>!i.readOnly)}
 function fgTus(e){const i=e.target;if(!i||i.tagName!=='INPUT'||!i.dataset.c)return;
@@ -1178,35 +1186,6 @@ function fgYapistir(e){const i=e.target;if(!i||i.tagName!=='INPUT'||!i.dataset.c
     const tr=ref.closest('tr'),inp=hedef.find(x=>x.closest('tr')===tr);if(!inp)return;
     inp.value=c==='d'?fgTarih(hv):hv.trim();inp.dispatchEvent(new Event('change',{bubbles:true}));say++})});
   fgDurumBoya();const e2=document.getElementById('fgDurum');if(e2&&say)e2.insertAdjacentHTML('afterbegin',`<span class="fgsv ok">📋 ${say} hücre yapıştırıldı</span>`)}
-// ── Bugün: açılış ekranı — yapılacaklar tek bakışta ──
-function bgVeri(){
-  const mi=S.start?mAyIdx():-1,ur=mi>=0?fgUrunler(mi):[];
-  const bek=ur.filter(x=>x.d==='bek'),kis=ur.filter(x=>x.d==='kis');
-  const fc=S.fc&&S.fc.drafts!==undefined?S.customers.map(c=>({c,d:fcD(c.id)})).filter(x=>!fcReady(x.d.st)):[];
-  let deg=[];try{const vs=versionList();if(vs.length>=2){const E=S.fcEsik??20;deg=diffPair(vs[vs.length-2],vs[vs.length-1]).filter(x=>fcBig(x.o,x.n,E)).sort((a,b)=>(a.p===null)-(b.p===null)||Math.abs(b.p||0)-Math.abs(a.p||0))}}catch(e){}
-  return {mi,ur,bek,kis,fc,deg}}
-function bgSayi(){try{if(!S.start)return 0;const v=bgVeri();return v.bek.length+v.fc.length}catch(e){return 0}}
-function vBugun(){
-  if(!S.start||!S.customers.length)return '<div class="card"><h3>Hoş geldiniz</h3><p class="hint">Başlamak için müşteri tanımlayın ve sipariş Excel\'ini yükleyin.</p></div>';
-  const {mi,ur,bek,kis,fc,deg}=bgVeri(),ay=esc(M()[mi]),gun=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const sat=(ust,alt,sag,btn)=>`<div class="bgSat"><div class="bgMet"><b>${ust}</b><small>${alt}</small></div>${sag?`<span class="bgSag">${sag}</span>`:''}${btn||''}</div>`;
-  const bekL=[...bek,...kis];
-  const k1=`<section class="card bgK"><div class="bgB"><h3>Bekleyen faturalar</h3><span class="fgd fgb">${bek.length} ürün</span>${kis.length?`<span class="fgd fgk">${kis.length} kısmi</span>`:''}</div>
-    <p class="hint">${ay} siparişi olan, faturası girilmemiş ya da eksik ürünler</p>
-    ${bekL.length?bekL.slice(0,7).map(x=>sat(esc(x.e.name),esc(cname(x.e.cid))+(x.d==='kis'?' · kısmi %'+(x.inf.q0?Math.round(x.inf.q/x.inf.q0*100):0):''),fq(x.inf.q0-x.inf.q)+(x.d==='kis'?' <small class="hint">kalan</small>':''),RO?'':`<button class="bgGir" onclick="fgGit('${x.e.cid}',${mi})">Gir</button>`)).join(''):'<p class="bgBos">✓ Bu ayın tüm faturaları girilmiş.</p>'}
-    ${bekL.length>7?`<p class="hint" style="margin:6px 0 0">+${bekL.length-7} ürün daha</p>`:''}
-    ${RO?'':`<button class="bgLink" onclick="fgGit('all',${mi});FG.d='bek';render()">Fatura Girişi'nde aç →</button>`}</section>`;
-  const k2=`<section class="card bgK"><div class="bgB"><h3>Onay bekleyen forecast</h3>${S.fc?`<span class="fgd fgk">${fc.length} müşteri</span>`:''}</div>
-    <p class="hint">${S.fc?'Açık forecast dönemi: '+esc(mkLabel(mkey(S.fc.start.y,S.fc.start.m,0)))+' başlangıçlı':'Açık forecast dönemi yok'}</p>
-    ${S.fc?(fc.length?fc.slice(0,6).map(x=>sat(esc(x.c.name),x.d.st==='taslak'?'Taslak yüklendi, onay bekliyor':'Henüz taslak yok','',RO?'':`<button class="bgGir" onclick="FCC='${x.c.id}';T='forecast';render()">Aç</button>`)).join(''):'<p class="bgBos">✓ Tüm müşteriler onaylı — canlıya aktarılabilir.</p>'):'<p class="bgBos">Yeni forecast geldiğinde "Forecast Girişi / Onay" sekmesinden dönem başlatın.</p>'}</section>`;
-  const k3=`<section class="card bgK"><div class="bgB"><h3>Eşiği aşan değişiklikler</h3><span class="fgd fgk">${deg.length}</span></div>
-    <p class="hint">Son iki yükleme arasında ±%${S.fcEsik??20}'den fazla değişen siparişler</p>
-    ${deg.length?deg.slice(0,7).map(x=>{const p=x.p===null?{cls:'pos',t:'yeni'}:pcF(x.p);return sat(esc(x.name),esc(x.cust)+' · '+esc(x.ay),`<span class="${p.cls}">${p.t}</span>`,'')}).join(''):'<p class="bgBos">Eşiği aşan değişiklik yok.</p>'}
-    <button class="bgLink" onclick="DF={c:'',m:'',w:true,v:'liste'};T='degisim';render()">Sipariş Değişiklikleri'nde aç →</button></section>`;
-  return `<p class="hint bgTarih">${esc(gun)} · ${ay} dönemi</p><div class="bgGrid">${k1}${k2}${k3}</div>`}
-function bgKartlar(){const {mi,ur}=bgVeri(),ay=esc(M()[mi]);
-  const o=ur.reduce((a,x)=>a+x.inf.q0,0),f=ur.reduce((a,x)=>a+x.inf.q,0),t=ur.reduce((a,x)=>a+x.inf.t,0);
-  return `<div class="mkpis">${mK('para','#f76b15',fmt(o),ay+' siparişi (kutu)',ur.length+' ürün · '+new Set(ur.map(x=>x.e.cid)).size+' müşteri')}${mK('kamyon','#6e56cf',mPct(f,o),'Faturalanan',fmt(f)+' kutu girildi')}${mK('fatura','#12a594',fmt2(t),'Kesilen Fatura (TL)',ay)}${yilKartlari(S.customers.map(c=>c.id)).split('<div class="mkpi"').slice(0,3).join('<div class="mkpi"')}</div>`}
 // Müşteri sayfası: seri / fatura özeti (giriş Fatura Girişi sekmesinden)
 function seriOzet(l){
   if(!S.start)return '';
@@ -1361,7 +1340,7 @@ function closeMenu(){MENU=false;const pn=document.getElementById('menuPanel');if
 document.addEventListener('click',e=>{if(MENU&&!(e.target.closest&&e.target.closest('#tabs')))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MENU)closeMenu()});
 function tabs(){
-  const t=[['bugun','Bugün'],['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['fatura','Fatura Girişi'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['sirket','Şirket Bilgileri'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!gizli(x[0])&&(ADMIN||!ADM_TABS.includes(x[0])));
+  const t=[['genel','Tüm Müşteriler'],['musteri','Müşteri Detay'],['karsi','Bütçe Karşılaştırma'],['aylik','Aylık Rapor'],['degisim','Sipariş Değişiklikleri'],['arsiv','Arşiv'],['yukle','Excel Yükle'],['forecast','Forecast Girişi / Onay'],['manuel','Manuel Giriş'],['fatura','Fatura Girişi'],['grafik','Grafik'],['tanim','Müşteri Tanımla'],['urun','Ürün / Parti Tanımı'],['sil','Veri Sil'],['rapor','Yedek / Rapor'],['sirket','Şirket Bilgileri'],['kullanicilar','Kullanıcılar'],['islemler','İşlem Kaydı']].filter(x=>!gizli(x[0])&&(ADMIN||!ADM_TABS.includes(x[0])));
   const curLabel=((t.find(x=>x[0]===T)||['',''])[1])+(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)?' — '+esc(cname(cur)):'');
   const sb=document.getElementById('sayfaBaslik');if(sb)sb.innerHTML=curLabel;
   if(MODERN()){$('#tabs').innerHTML=sideMenu(t);return}
@@ -1398,7 +1377,7 @@ function sideMenu(t){
   const L=Object.fromEntries(t),ok=k=>k in L,dar=document.documentElement.dataset.menu==='dar';
   const fcBek=S.fc&&S.fc.drafts?Object.values(S.fc.drafts).filter(d=>d&&(d.st==='bekliyor'||d.st==='taslak')).length:0;
   const urunN=Object.values(S.products||{}).reduce((a,l)=>a+(l||[]).length,0);
-  const say={musteri:S.customers.length,urun:urunN,forecast:fcBek,bugun:bgSayi()};
+  const say={musteri:S.customers.length,urun:urunN,forecast:fcBek};
   const it=k=>{if(!ok(k))return '';const n=say[k];
     const btn=`<button class="sbI ${T===k?'on':''}" title="${esc(L[k])}" onclick="${k==='musteri'?'openCustMenu(event)':`T='${k}';render()`}">${svgI(k)}<span class="sbL">${esc(L[k])}</span>${n?`<span class="sbN">${n}</span>`:''}</button>`;
     if(k!=='musteri'||!MSUB)return btn;
@@ -1406,7 +1385,7 @@ function sideMenu(t){
   const grp=(ad,ks)=>{const h=ks.map(it).join('');return h?`<div class="sbGrp">${ad}</div>${h}`:''};
   const sk=SIRKET||{},bas=(sk.ad||'Sipariş Takip').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   return `<div class="sbMarka${sk.logo?' resimli':''}"><span class="sbLogo${sk.logo?' resim':''}">${sk.logo?`<img src="${esc(sk.logo)}" alt="">`:esc(bas)}</span><span class="sbAd"><b>${esc(sk.ad||'Sipariş Takip')}</b><small>Sipariş Takip Sistemi</small></span></div>
-  <div class="sbList">${it('bugun')}${grp('Raporlar',['genel','musteri','karsi','aylik','grafik','degisim','arsiv'])}${grp('Veri girişi',['fatura','yukle','forecast','manuel'])}${grp('Tanımlar',['tanim','urun'])}${grp('Yönetim',['sil','rapor','sirket','kullanicilar','islemler'])}</div>
+  <div class="sbList">${grp('Raporlar',['genel','musteri','karsi','aylik','grafik','degisim','arsiv'])}${grp('Veri girişi',['fatura','yukle','forecast','manuel'])}${grp('Tanımlar',['tanim','urun'])}${grp('Yönetim',['sil','rapor','sirket','kullanicilar','islemler'])}</div>
   <div class="sbAlt"><button title="Açık / koyu tema" onclick="temaToggle()">${svgI(document.documentElement.dataset.theme==='dark'?'gunes':'ay')}</button><button title="${dar?'Menüyü genişlet':'Menüyü daralt'}" onclick="menuDarToggle()">${svgI(dar?'genis':'daralt')}</button></div>`}
 // ── Modern görünüm: genel bakış kartları ──
 function genelKartlar(all){
@@ -1505,7 +1484,6 @@ function ustKartlar(){try{
       <div class="card mcard"><h3>${ay} gerçekleşme <small>${mBasl('mg',gs.length,8)} · fiili / sipariş</small></h3>${mList('mg',grows,8,'Bu ay için sipariş veya fiili yok.',`Bu ay siparişi veya fiilisi olan ${gs.length} ürün`)}</div></div>`;
     return r}
   if(T==='fatura'&&S.start)return fgKartlar();
-  if(T==='bugun'&&S.start&&S.customers.length)return bgKartlar();
   if(T==='karsi'&&compareYear){
     const l=annualCompare(entries(cur||'all'),compareYear),t=f=>l.reduce((s,e)=>s+sum(e[f]||[]),0);
     const o=l.reduce((x,e)=>x+sum(aO(e)),0),b=t('ab'),rv=t('ar'),f=t('af'),kap=cur&&cur!=='all'?esc(cname(cur)):'Tüm müşteriler';
@@ -2375,7 +2353,7 @@ function roDecorate(){if(!RO)return;
   document.querySelectorAll('#app [onclick],#app [onchange]').forEach(el=>{if(el.closest('.romuaf'))return;const h=(el.getAttribute('onclick')||'')+' '+(el.getAttribute('onchange')||'');
     if(RO_RE.test(h)){if(el.tagName==='BUTTON')el.style.display='none';else el.disabled=true}});
   document.querySelectorAll('#app input,#app textarea').forEach(el=>{if(el.closest('.romuaf'))return;el.disabled=true;el.readOnly=true})}
-function render(){if(KILITLI)return;if(gizli(T))T='bugun';{const ro=roHesap();if(ro!==RO){if(ro&&dirty)flushNow(false);RO=ro;document.body.classList.toggle('ro',RO)}}if(DESK&&desktop.sayfa&&T!==SAYFA){SAYFA=T;desktop.sayfa(T)}if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();const _b=bn(),_h=({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,fatura:vFatura,bugun:vBugun,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler,sirket:vSirket})[T]();$('#app').innerHTML=_b+(MODERN()?ustKartlar():'')+_h;sarmala();try{animPlay()}catch(e){};admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
+function render(){if(KILITLI)return;if(gizli(T))T='genel';{const ro=roHesap();if(ro!==RO){if(ro&&dirty)flushNow(false);RO=ro;document.body.classList.toggle('ro',RO)}}if(DESK&&desktop.sayfa&&T!==SAYFA){SAYFA=T;desktop.sayfa(T)}if(!ADMIN&&ADM_TABS.includes(T))T='genel';tabs();const _b=bn(),_h=({genel:vGenel,musteri:vMusteri,karsi:vKarsi,fiili:vFiili,yukle:vYukle,forecast:vForecast,tanim:vTanim,manuel:vManuel,grafik:vGrafik,urun:vUrun,aylik:vAylik,degisim:vDegisim,fatura:vFatura,arsiv:vArsiv,sil:vSil,rapor:vRapor,kullanicilar:vKullanicilar,islemler:vIslemler,sirket:vSirket})[T]();$('#app').innerHTML=_b+(MODERN()?ustKartlar():'')+_h;sarmala();try{animPlay()}catch(e){};admDecorate();roDecorate();navInit();navFocus();if(DESK&&ST&&T==='rapor')paintSv(ST)}
 migrateOrders();
 if(!cur&&S.customers.length)cur=S.customers[0].id;
 render();
