@@ -736,11 +736,12 @@ function grKeys(){const d=GD.donem||'15ay';if(d==='yil')return yearKeys();
 function grOrd(c,k,mk){const f=l=>(l||[]).find(x=>(nc(x.code)||x.name)===k);
   const it=f(S.orders[c]);if(it&&it.v&&(mk in it.v))return +it.v[mk]||0;
   const arc=S.arsiv||[];for(let i=arc.length-1;i>=0;i--){const x=f((arc[i].data||{})[c]);if(x&&x.v&&(mk in x.v))return +x.v[mk]||0}return 0}
-function grRows(K){if((GD.donem||'15ay')==='yil')return gRows();const out=[];
+function grRows(K){return (GD.donem||'15ay')==='yil'?gRows():ayRows(K,grOrd)}
+function ayRows(K,ordF){const out=[];
   S.customers.forEach(cu=>{const c=cu.id,ks=new Map(),add=(code,name)=>{const k=nc(code)||name;if(k&&!ks.has(k))ks.set(k,{code:code||k,name:name||k})};
     P(c).forEach(p=>add(p.code,p.name));(S.orders[c]||[]).forEach(x=>add(x.code,x.name));(S.arsiv||[]).forEach(a=>((a.data||{})[c]||[]).forEach(x=>add(x.code,x.name)));
     Object.keys((S.series||{})[c]||{}).forEach(k=>add(k,k));
-    ks.forEach((v,k)=>{const o=K.map(mk=>grOrd(c,k,mk)),b=tlArr((S.budget||{})[c],k,K),rv=tlArr((S.revize||{})[c],k,K),f=tlFiili(c,k,K);
+    ks.forEach((v,k)=>{const o=K.map(mk=>ordF(c,k,mk)),b=tlArr((S.budget||{})[c],k,K),rv=tlArr((S.revize||{})[c],k,K),f=tlFiili(c,k,K);
       if(![o,b,rv,f].some(a=>a.some(x=>x)))return;out.push({cid:c,k,code:v.code,name:v.name,cust:cu.name,o,b,f,rv})})});
   return out}
 function yearKeys(){const Y=grYear();return Array.from({length:12},(_,m)=>Y+'-'+m)}
@@ -1410,39 +1411,47 @@ function ufOneri(){const o={};let bos=0;S.customers.forEach(c=>P(c.id).forEach((
   UF='all';UFF='yok';USEC.clear();UONE=o;render();if(bos)roMsg(bos+' ürün için öneri yapılamadı; onları listeden siz seçin.')}
 function ufOneriKaydet(){let n=0;Object.entries(UONE||{}).forEach(([id,f])=>{const k=id.lastIndexOf('|'),p=P(id.slice(0,k))[+id.slice(k+1)];if(p&&f){p.form=f;n++}});UONE=null;UFF='all';save();islemNot('Tanım',n+' ürünün formu tanımlandı');render()}
 // ── Form Dağılımı raporu ──
-let FD={s:'o',c:'all',d:'all',g:'k'},FDA=new Set();
+let FD={s:'o',c:'all',d:'tum',g:'k'},FDA=new Set();
 const FDS={o:'Sipariş',a:'Fiili',b:'Bütçe',rv:'Revize'};
-function fdVeri(){const L=S.customers.filter(c=>FD.c==='all'||c.id===FD.c),ix=[];
-  const yil=i=>S.start.y+Math.floor((S.start.m+i)/12);for(let i=0;i<N;i++)if(FD.d==='all'||(FD.d[0]==='y'?yil(i)===+FD.d.slice(1):+FD.d===i))ix.push(i);
-  const g={};[...FORMLAR,'Tanımsız'].forEach(f=>g[f]={ad:f,v:ix.map(()=>0),t:0,u:[]});
-  L.forEach(c=>{const fm={};P(c.id).forEach(p=>fm[nc(p.code)||p.name]=formOf(p));
-    entries(c.id).forEach(e=>{const v=ix.map(i=>e[FD.s][i]||0),t=sum(v);if(!t)return;const x=g[fm[nc(e.code)||e.name]||'Tanımsız'];x.u.push({e,v,t});x.t+=t;v.forEach((q,j)=>x.v[j]+=q)})});
+// Geçmiş aylar da dahil: sipariş önce güncel forecast'ten, yoksa arşivdeki son yüklemeden, o da yoksa yıllık sipariş kaydından alınır
+function fdOrd(c,k,mk){const f=l=>(l||[]).find(x=>(nc(x.code)||x.name)===k&&x.v&&(mk in x.v));let x=f(S.orders[c]);if(x)return +x.v[mk]||0;
+  const arc=S.arsiv||[];for(let i=arc.length-1;i>=0;i--){x=f((arc[i].data||{})[c]);if(x)return +x.v[mk]||0}
+  x=f((S.ordB||{})[c]);return x?+x.v[mk]||0:0}
+const FDK={o:'o',a:'f',b:'b',rv:'rv'};
+function fdVeri(){migrateBudget();migrateOrders();
+  const K=[...new Set([...tlKeys(),...monthKeysAll()])].sort((a,b)=>mkOrd(a)-mkOrd(b)),w=windowKeys(),f=FDK[FD.s];
+  let ix=K.filter(k=>FD.d==='tum'||(FD.d==='15ay'?w.has(k):FD.d[0]==='y'?k.startsWith(FD.d.slice(1)+'-'):'m'+k===FD.d));
+  let rows=ayRows(ix,fdOrd).filter(r=>FD.c==='all'||r.cid===FD.c);
+  // "Tüm aylar"da baştaki ve sondaki veri olmayan ayları gösterme
+  if(FD.d==='tum'){const d=ix.map((_,j)=>rows.some(r=>r[f][j])),i0=d.indexOf(true),i1=d.lastIndexOf(true);if(i0>=0){ix=ix.slice(i0,i1+1);rows=rows.map(r=>({...r,[f]:r[f].slice(i0,i1+1)}))}}
+  const g={};[...FORMLAR,'Tanımsız'].forEach(x=>g[x]={ad:x,v:ix.map(()=>0),t:0,u:[]});const fm={};S.customers.forEach(c=>P(c.id).forEach(p=>fm[c.id+'|'+(nc(p.code)||p.name)]=formOf(p)));
+  rows.forEach(e=>{const v=e[f],t=sum(v);if(!t)return;const x=g[fm[e.cid+'|'+e.k]||'Tanımsız'];x.u.push({e,v,t});x.t+=t;v.forEach((q,j)=>x.v[j]+=q)});
   const l=Object.values(g).filter(x=>x.t||FORMLAR.includes(x.ad));l.forEach(x=>x.u.sort((a,b)=>b.t-a.t));
-  return {ix,l,top:ix.map((_,j)=>l.reduce((a,x)=>a+x.v[j],0)),T:l.reduce((a,x)=>a+x.t,0)}}
+  return {K,ix,l,top:ix.map((_,j)=>l.reduce((a,x)=>a+x.v[j],0)),T:l.reduce((a,x)=>a+x.t,0)}}
 const yz=(a,b)=>b?'%'+(a/b*100).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
-function fdDonem(){return FD.d==='all'?N+' ay':FD.d[0]==='y'?FD.d.slice(1)+' yılı':M()[+FD.d]}
-function fdKartlar(){const {l,T:tt}=fdVeri(),ic={Solid:'fSolid',Likit:'fLikit',Pomad:'fPomad','Tanımsız':'urun'};
-  return `<div class="mkpis">${l.map(x=>`<div class="mkpi" style="--kc:${FRENK[x.ad]}"><div class="mkIc">${svgI(ic[x.ad])}</div><div class="mkV">${fmt(x.t)}</div><div class="mkL">${x.ad} (kutu) <b class="fdP">${yz(x.t,tt)}</b></div><div class="mkS">${x.u.length} ürün · ${esc(FDS[FD.s])} · ${esc(fdDonem())}</div></div>`).join('')}</div>`}
+function fdDonem(ix){return FD.d==='15ay'?N+' ay':FD.d[0]==='y'?FD.d.slice(1)+' yılı':ix.length>1?mkLabel(ix[0])+' – '+mkLabel(ix[ix.length-1]):ix.length?mkLabel(ix[0]):''}
+function fdKartlar(){const {ix,l,T:tt}=fdVeri(),ic={Solid:'fSolid',Likit:'fLikit',Pomad:'fPomad','Tanımsız':'urun'};
+  return `<div class="mkpis">${l.map(x=>`<div class="mkpi" style="--kc:${FRENK[x.ad]}"><div class="mkIc">${svgI(ic[x.ad])}</div><div class="mkV">${fmt(x.t)}</div><div class="mkL">${x.ad} (kutu) <b class="fdP">${yz(x.t,tt)}</b></div><div class="mkS">${x.u.length} ürün · ${esc(FDS[FD.s])} · ${esc(fdDonem(ix))}</div></div>`).join('')}</div>`}
 function fdGrafik({ix,l,top}){const W=1000,H=290,pl=62,pb=34,pt=20,pr=8,ph=H-pt-pb,Y=FD.g==='y',mx=Math.max(1,...top),gw=(W-pl-pr)/ix.length,bw=Math.min(64,gw*.68);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Aylara göre form dağılımı" font-size="12">`;
   for(let t=0;t<=4;t++){const y=pt+ph*(1-t/4);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--bd2)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--mut)">${Y?'%'+t*25:fq(Math.round(mx*t/4))}</text>`}
   ix.forEach((i,j)=>{const x=pl+gw*j+(gw-bw)/2;let y=pt+ph;l.forEach(f=>{const v=f.v[j];if(!v)return;const h=(Y?v/top[j]:v/mx)*ph;y-=h;
-      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0,h-1.5)}" rx="2" fill="${FRENK[f.ad]}"><title>${esc(M()[i])} · ${f.ad}: ${fq(v)} kutu (${yz(v,top[j])})</title></rect>`;
-      if(h>18&&bw>34)s+=`<text x="${x+bw/2}" y="${y+h/2+4}" text-anchor="middle" fill="${f.ad==='Pomad'||f.ad==='Tanımsız'?'#1c2630':'#fff'}" font-size="11" font-weight="600">%${Math.round(v/top[j]*100)}</text>`});
-    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" fill="var(--mut)">${esc(M()[i])}</text>`});
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0,h-1.5)}" rx="2" fill="${FRENK[f.ad]}"><title>${esc(mkLabel(i))} · ${f.ad}: ${fq(v)} kutu (${yz(v,top[j])})</title></rect>`;
+      if(h>18&&bw>26)s+=`<text x="${x+bw/2}" y="${y+h/2+4}" text-anchor="middle" fill="${f.ad==='Pomad'||f.ad==='Tanımsız'?'#1c2630':'#fff'}" font-size="11" font-weight="600">%${Math.round(v/top[j]*100)}</text>`});
+    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" fill="var(--mut)" font-size="${ix.length>16?10:12}">${ix.length>16?TR[+i.split('-')[1]].slice(0,3)+' '+i.slice(2,4):esc(mkLabel(i))}</text>`});
   return s+'</svg>'}
 function vForm(){
   if(!S.start)return '<div class="card">Önce sipariş verisi yükleyin.</div>';
-  const D=fdVeri(),{ix,l,top,T:tt}=D,ys=[...new Set(Array.from({length:N},(_,i)=>S.start.y+Math.floor((S.start.m+i)/12)))],ts=l.find(x=>x.ad==='Tanımsız');
+  const D=fdVeri(),{K,ix,l,top,T:tt}=D,ys=[...new Set(K.map(k=>k.split('-')[0]))],ts=l.find(x=>x.ad==='Tanımsız');
   const seg=(k,o)=>`<span class="vseg">${o.map(([v,t])=>`<button class="${FD[k]===v?'on':''}" onclick="FD.${k}='${v}';render()">${t}</button>`).join('')}</span>`;
   let r=`<div class="card noprint"><div class="row">${seg('s',Object.entries(FDS))}
     <label>Müşteri: <select onchange="FD.c=this.value;render()"><option value="all">Tüm müşteriler</option>${S.customers.map(c=>`<option value="${c.id}" ${FD.c===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-    <label>Dönem: <select onchange="FD.d=this.value;render()"><option value="all">${N} ay (tümü)</option>${ys.map(y=>`<option value="y${y}" ${FD.d==='y'+y?'selected':''}>${y} yılı</option>`).join('')}${M().map((m,i)=>`<option value="${i}" ${FD.d===String(i)?'selected':''}>${esc(m)}</option>`).join('')}</select></label></div>
+    <label>Dönem: <select onchange="FD.d=this.value;render()"><option value="tum" ${FD.d==='tum'?'selected':''}>Tüm aylar (geçmiş dahil)</option><option value="15ay" ${FD.d==='15ay'?'selected':''}>${N} aylık sipariş dönemi</option>${ys.map(y=>`<option value="y${y}" ${FD.d==='y'+y?'selected':''}>${y} yılı</option>`).join('')}${K.map(k=>`<option value="m${k}" ${FD.d==='m'+k?'selected':''}>${esc(mkLabel(k))}</option>`).join('')}</select></label></div>
     ${ts?`<p class="hint" style="margin:0">⚠ ${ts.u.length} ürünün formu tanımlı değil; "Tanımsız" satırında gösteriliyor.${gizli('urun')?'':' <button class="bgLink" onclick="UFF=\'yok\';UF=\'all\';T=\'urun\';render()">Formları tanımla →</button>'}</p>`:''}</div>`;
   if(!tt)return r+`<div class="card"><p class="hint">Seçilen dönemde ${esc(FDS[FD.s].toLocaleLowerCase('tr'))} verisi yok.</p></div>`;
   r+=`<div class="card"><div class="fdB"><h3>Aylara göre form dağılımı — ${esc(FDS[FD.s])}</h3><span class="fdL">${l.filter(x=>x.t).map(x=>`<span><i style="background:${FRENK[x.ad]}"></i>${x.ad}</span>`).join('')}</span>${seg('g',[['k','Kutu'],['y','Yüzde']])}</div>${fdGrafik(D)}</div>`;
   const td=(v,t,c='')=>`<td class="fdc ${c}">${v?`<b>${fq(v)}</b><small>${yz(v,t)}</small>`:'<span class="hint">-</span>'}</td>`;
-  r+=`<div class="card"><h3>Kutu ve yüzde — ${esc(FDS[FD.s])} <small class="hint">yüzde: o ayın toplam kutusu içindeki pay · ürünleri görmek için forma tıklayın</small></h3><table class="fdT"><tr><th class="l">Form / ürün</th>${ix.length>1?'<th>Toplam</th>':''}${ix.map(i=>`<th>${esc(M()[i])}</th>`).join('')}</tr>`;
+  r+=`<div class="card"><h3>Kutu ve yüzde — ${esc(FDS[FD.s])} <small class="hint">yüzde: o ayın toplam kutusu içindeki pay · ürünleri görmek için forma tıklayın</small></h3><table class="fdT"><tr><th class="l">Form / ürün</th>${ix.length>1?'<th>Toplam</th>':''}${ix.map(i=>`<th>${esc(mkLabel(i))}</th>`).join('')}</tr>`;
   l.forEach(x=>{const ac=FDA.has(x.ad);
     r+=`<tr class="fdF"><td class="l"><button class="fdA" aria-expanded="${ac}" ${x.u.length?'':'disabled'} onclick="FDA[FDA.has('${x.ad}')?'delete':'add']('${x.ad}');render()"><span>${x.u.length?ac?'▾':'▸':''}</span><i style="background:${FRENK[x.ad]}"></i><b>${x.ad}</b> <span class="hint">${x.u.length} ürün</span></button></td>${ix.length>1?td(x.t,tt,'fdt'):''}${x.v.map((v,j)=>td(v,top[j])).join('')}</tr>`;
     if(ac)x.u.forEach(u=>{r+=`<tr class="fdU"><td class="l">${esc(u.e.name)}${FD.c==='all'?`<small class="hint">${esc(cname(u.e.cid))}</small>`:''}</td>${ix.length>1?td(u.t,tt,'fdt'):''}${u.v.map((v,j)=>td(v,top[j])).join('')}</tr>`})});
