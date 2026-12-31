@@ -189,7 +189,7 @@
       ['donem_baslangic', st ? ay(keyOf(0)) : null], ['son_siparis_dosyasi', s(S.lastFile)],
       ['not', 'Aylar YYYY-AA biçimindedir. Geri yükleme "ham_veri" tablosundan yapılır; diğer tablolar okuma/raporlama içindir.']];
     const urunler = [], fiili = [], seriler = [], faturalar = [], arsiv = [];
-    Object.keys(S.products || {}).forEach(c => (S.products[c] || []).forEach(p => urunler.push([c, s(cn[c]), s(p.code), s(p.name), num(p.batch)])));
+    Object.keys(S.products || {}).forEach(c => (S.products[c] || []).forEach(p => urunler.push([c, s(cn[c]), s(p.code), s(p.name), num(p.batch), s(p.form)])));
     Object.keys(S.actual || {}).forEach(c => Object.keys(S.actual[c] || {}).forEach(k => {
       const a = S.actual[c][k]; if (st && Array.isArray(a)) a.forEach((x, i) => { if (num(x)) fiili.push([c, s(cn[c]), s(k), ay(keyOf(i)), num(x)]); });
     }));
@@ -206,7 +206,7 @@
     return [
       T('bilgi', [['anahtar', 'TEXT'], ['deger', 'TEXT']], bilgi),
       T('musteriler', [['musteri_id', 'TEXT'], ['musteri', 'TEXT']], (S.customers || []).map(c => [s(c.id), s(c.name)])),
-      T('urunler', [['musteri_id', 'TEXT'], ['musteri', 'TEXT'], ['malzeme_kodu', 'TEXT'], ['urun_adi', 'TEXT'], ['parti_buyuklugu', 'REAL']], urunler),
+      T('urunler', [['musteri_id', 'TEXT'], ['musteri', 'TEXT'], ['malzeme_kodu', 'TEXT'], ['urun_adi', 'TEXT'], ['parti_buyuklugu', 'REAL'], ['form', 'TEXT']], urunler),
       T('siparisler', urunCols, items(S.orders)),
       T('siparis_12ay', urunCols, items(S.ordB)),
       T('butce', urunCols, items(S.budget)),
