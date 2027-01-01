@@ -195,8 +195,8 @@ nav#tabs .sbAlt button{width:40px;height:40px;padding:0;display:flex;align-items
 .mlink{border:0!important;background:transparent!important;color:var(--acc)!important;padding:6px 0!important;font-size:13px;font-weight:600;cursor:pointer}.mnot{color:var(--mut2);font-size:12px;margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px}
 .mcard h3{display:flex;justify-content:space-between;align-items:baseline}.mcard h3 small{font-weight:400;color:var(--mut);font-size:12px}
 /* ══ Yeni görünüm: koyu menü, çerçevesiz kartlar, Tüm Müşteriler özet panosu ══ */
-html[data-stil=yeni]{--bg:#eef2f6;--yh:#12355b;--yhs:#2c5480;--yt:#1f9e8f;--ya:#f2a33c;--yo:#d3dee9;--ycur:#9fb8d1;--ykir:#b3361f;--yam:#9a5a00;--ynv:#12355b;--ysb:#0d2743}
-html[data-stil=yeni][data-theme=dark]{--bg:#0c131b;--yh:#143a62;--yhs:#2f5a88;--yt:#2bb3a3;--yo:#2c3b4a;--ycur:#4f7196;--ykir:#ff8a7a;--yam:#ffc46b;--ynv:#6fa3d8;--ysb:#0a1a2c}
+html[data-stil=yeni]{--bg:#eef2f6;--yh:#12355b;--yhs:#2c5480;--yt:#1f9e8f;--ya:#f2a33c;--yo:#d3dee9;--ycur:#9fb8d1;--ykir:#b3361f;--yam:#9a5a00;--ynv:#12355b;--ysb:#0d2743;--grn:#147367;--yth:#1b4a7a;--yr0:#fff;--yr1:#f3f7fb;--yrh:#e3edf7;--ytp:#d5e3f1;--yS:#e4eef9;--yF:#dcf2ee;--yB:#fdf0d9;--yR:#efe7f8;--yD:#eef1f5;--yFt:#0f6b60;--yBt:#8a5200;--yRt:#5b3a94}
+html[data-stil=yeni][data-theme=dark]{--bg:#0c131b;--yh:#143a62;--yhs:#2f5a88;--yt:#2bb3a3;--yo:#2c3b4a;--ycur:#4f7196;--ykir:#ff8a7a;--yam:#ffc46b;--ynv:#4f8cc9;--grn:#1b8577;--yth:#1b3a5c;--yr0:#17212c;--yr1:#1b2733;--yrh:#22384e;--ytp:#20364c;--yS:#18304a;--yF:#12352f;--yB:#3a2e12;--yR:#2e2344;--yD:#1f2a36;--yFt:#5fd0c0;--yBt:#f5c46e;--yRt:#c9a7ff;--ysb:#0a1a2c}
 [data-stil=yeni] .card,[data-stil=yeni] .mkpi,[data-stil=yeni] .kpi{border-color:transparent;box-shadow:none}html[data-stil=yeni][data-theme=dark] .card{border-color:var(--bd)}
 [data-stil=yeni] .card{border-radius:18px}
 [data-stil=yeni] nav#tabs{background:var(--ysb);border-right:0;color:#fff}
@@ -223,6 +223,25 @@ html[data-theme=dark] .ygK>div,html[data-theme=dark] .ygC{box-shadow:inset 0 0 0
 button.ygM{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 84px 50px;gap:14px;align-items:center;width:100%;border:0;background:transparent;color:var(--tx);padding:8px 0;font:inherit;text-align:left;cursor:pointer;border-radius:0!important}
 button.ygM:hover>b:first-child,button.ygA:hover .ad{text-decoration:underline}.ygM>b:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ygM .y{display:block;height:14px;background:var(--yo);border-radius:5px;overflow:hidden}.ygM .y i{display:block;height:100%;background:var(--yt)}.ygM .q,.ygM>b:last-child{text-align:right;font-variant-numeric:tabular-nums}.ygM>b.sf{color:var(--ykir)}
 button.ygA{display:flex;gap:14px;align-items:center;width:100%;border:0;border-top:1px solid var(--bd2);border-radius:0!important;background:transparent;color:var(--tx);padding:11px 0;text-align:left;cursor:pointer;font:inherit}.ygA>b{min-width:42px;font-size:22px}.ygA small{display:block;font-size:13px;color:var(--mut)}
+/* kartlar: simgesiz, önce ad sonra rakam */
+[data-stil=yeni] .mkpis{grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}[data-stil=yeni] .mkpis:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.yg .mkpis{margin-bottom:0}
+[data-stil=yeni] .mkpi{display:flex;flex-direction:column;border-radius:16px;padding:16px 18px}[data-stil=yeni] .mkpi:after,[data-stil=yeni] .mkIc{display:none}[data-stil=yeni] .mkV{order:2;margin:3px 0;font-size:24px;font-weight:700}[data-stil=yeni] .mkL{order:1}[data-stil=yeni] .mkD{order:3}[data-stil=yeni] .mkS{order:4;font-size:13px;color:var(--mut)}
+[data-stil=yeni] .mkF .mkL:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--kc);margin-right:7px}html[data-stil=yeni][data-theme=dark] .mkpi,.ygX .mkpi{border-color:var(--bd)}
+[data-stil=yeni] .mbar .yol{height:14px;border-radius:5px;background:var(--yo)}[data-stil=yeni] .mbar .yol i{background:var(--yt)!important;border-radius:0}
+/* form alanları */
+[data-stil=yeni] #app input:not([type=checkbox]):not([type=radio]):not([type=file]),[data-stil=yeni] #app select{border:1px solid var(--inbd);border-radius:8px}[data-stil=yeni] #app .row input:not([type=checkbox]):not([type=radio]):not([type=file]){padding:6px 12px;font:inherit}
+[data-stil=yeni] #app input::file-selector-button{font:inherit;padding:6px 12px;margin-right:10px;border:1px solid var(--inbd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer}
+/* tablolar */
+[data-stil=yeni] #app th:not(.nv-hd){background:var(--yth);color:#fff;border-right-color:rgba(255,255,255,.16);border-bottom-color:transparent}[data-stil=yeni] #app th:not(.nv-hd) :is(small,.hint){color:#cfdded}[data-stil=yeni] #app th.nv-hd{color:var(--tx)}
+[data-stil=yeni] #app tr.yb{--rz:var(--yr0)}[data-stil=yeni] #app tr.yz{--rz:var(--yr1)}[data-stil=yeni] #app tr.yS{--rz:var(--yS)}[data-stil=yeni] #app tr.yF{--rz:var(--yF)}[data-stil=yeni] #app tr.yB{--rz:var(--yB)}[data-stil=yeni] #app tr.yR{--rz:var(--yR)}[data-stil=yeni] #app tr.yD{--rz:var(--yD)}
+[data-stil=yeni] #app tr.yb>td:not([class*=nv-]):not(.fcbig):not(.dfc):not(.fdt){background-color:var(--rz)}[data-stil=yeni] #app tr.yb:hover{--rz:var(--yrh)}
+[data-stil=yeni] #app tr.t>td:not([class*=nv-]){background-color:var(--ytp)}[data-stil=yeni] #app tr:is(.yS,.yF,.yB,.yR,.yD)>td:first-child{font-weight:600}
+[data-stil=yeni] #app td:is(.yFk):not(.neg):not(.pos){color:var(--yFt);font-weight:600}[data-stil=yeni] #app td.yBk:not(.neg):not(.pos){color:var(--yBt)}[data-stil=yeni] #app td.yRk:not(.neg):not(.pos){color:var(--yRt)}
+[data-stil=yeni] #app table.fgt tr.fgc>td:not([class*=nv-]){background:var(--yF)}[data-stil=yeni] #app table.fgt tr.fgu>td:not([class*=nv-]){background:var(--yr1)}[data-stil=yeni] #app tr.fdF>td:not([class*=nv-]){background-color:var(--yr1)}[data-stil=yeni] #app td.fdt{background-color:var(--yS)}
+/* grafikler: teslim / fiili yeşil, sipariş mavi, bütçe sarı */
+html[data-stil=yeni] svg [fill="#12355b"]{fill:var(--yt)}html[data-stil=yeni] svg [stroke="#12355b"]{stroke:var(--yt)}html[data-stil=yeni] i[style*="#12355b"]{background:var(--yt)!important}html[data-stil=yeni] svg [fill="#7fb2e5"]{fill:var(--ycur)}html[data-stil=yeni] svg [stroke="#7fb2e5"]{stroke:var(--ycur)}html[data-stil=yeni] i[style*="#7fb2e5"]{background:var(--ycur)!important}
+html[data-stil=yeni] svg [fill="#2f6db3"]{fill:var(--ynv)}html[data-stil=yeni] i[style*="#2f6db3"]{background:var(--ynv)!important}html[data-stil=yeni] svg [fill="#12a594"]{fill:var(--yt)}html[data-stil=yeni] i[style*="#12a594"]{background:var(--yt)!important}html[data-stil=yeni] svg [fill="#f08c2e"]{fill:var(--ya)}html[data-stil=yeni] i[style*="#f08c2e"]{background:var(--ya)!important}
+html[data-stil=yeni][data-theme=dark] .fgk{color:#ffb27a}html[data-stil=yeni][data-theme=dark] .fgb{color:#ff9b9e}
 .ygX>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acc)}.ygX .mkpis{margin:14px 0 0}
 #app[data-play] .ygH,#app[data-play] .ygK>div,#app[data-play] .ygC{animation:mIn .45s ease both}
 }
@@ -563,7 +582,7 @@ let hsKart=null,hsSync=false;
 HS.addEventListener('scroll',()=>{if(hsSync){hsSync=false;return}if(hsKart){hsSync=true;hsKart.scrollLeft=HS.scrollLeft}});
 // Her üst düzey tablo kendi yatay kaydırma kutusuna (.tkay) alınır: yana kayan yalnızca tablodur; kart başlığı, seçimler ve düğmeler yerinde kalır
 function sarmala(){document.querySelectorAll('#app table').forEach(t=>{if(t.parentElement.closest('table')||t.parentElement.classList.contains('tkay'))return;
-  const w=document.createElement('div');w.className='tkay';t.parentNode.insertBefore(w,t);w.appendChild(t)})}
+  const w=document.createElement('div');w.className='tkay';t.parentNode.insertBefore(w,t);w.appendChild(t);if(YENI())ygBoya(t)})}
 function kartlar(){return [...document.querySelectorAll('#app .tkay')].filter(c=>c.scrollWidth>c.clientWidth+2)}
 function hsGuncelle(){
   const vh=window.innerHeight;let k=null;
@@ -1283,6 +1302,7 @@ function fgKartlar(){const {mi,all}=fgVeri(),ay=esc(M()[mi]);
   const o=all.reduce((a,x)=>a+x.inf.q0,0),f=all.reduce((a,x)=>a+x.inf.q,0),t=all.reduce((a,x)=>a+x.inf.t,0),b=all.filter(x=>x.d==='bek').length,k=all.filter(x=>x.d==='kis').length;
   const sr=all.reduce((a,x)=>a+x.inf.count,0),sg=all.reduce((a,x)=>a+x.inf.rows.filter(y=>hasV(y.q)).length,0);
   const kap=FG.c==='all'?'Tüm müşteriler':esc(cname(FG.c));
+  if(YENI())return `<div class="yg">${ygSerit('Teslim planı, '+ygAd(mkey(S.start.y,S.start.m,mi))+' (kutu)',o,ygSipAlt(all.reduce((a,x)=>a+x.inf.qs,0),o)+' · '+kap,f,sg+' / '+sr+' seri girildi')}<div class="mkpis">${mK('fatura','',fmt2(t),'Kesilen fatura (TL)',ay)}${mK('urun','',fmt(all.length),'Ürün',kap)}${mK('hedef','',fmt(b),'Bekleyen ürün',b?'Faturası girilmemiş':'Bekleyen yok')}${mK('hedef','',fmt(k),'Kısmi ürün',k?'Teslimi tamamlanmadı':'Kısmi ürün yok')}</div></div>`;
   return `<div class="mkpis">${mK('urun','#e5484d',fmt(all.length),'Ürün — '+ay,kap)}${mK('para','#f76b15',fmt(o),'Teslim planı (kutu)',(()=>{const q=all.reduce((a,x)=>a+x.inf.qs,0);return q!==o?'Müşteri siparişi: '+fmt(q)+' · ':''})()+sr+' seri satırı')}${mK('kamyon','#6e56cf',fmt(f),'Fiili (kutu)','Gerçekleşme: '+mPct(f,o)+' · '+sg+' / '+sr+' seri girildi')}${mK('fatura','#12a594',fmt2(t),'Kesilen Fatura (TL)',ay)}${mK('hedef','#30a46c',fmt(b),'Bekleyen ürün',k?k+' ürün kısmi':'Kısmi ürün yok')}</div>`}
 // ── Fatura Girişi hızlı giriş: Enter ile alt satır, Excel'den sütun yapıştırma, bu oturumda değişen hücreler, geri al ──
 let FGS=(()=>{try{return localStorage.getItem('fgSik')!=='0'}catch(e){return true}})(),FGU=[],FGDG=new Set();
@@ -1548,7 +1568,7 @@ function fdVeri(){migrateBudget();migrateOrders();
 const yz=(a,b)=>b?'%'+(a/b*100).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
 function fdDonem(ix){return FD.d==='15ay'?N+' ay':FD.d[0]==='y'?FD.d.slice(1)+' yılı':ix.length>1?mkLabel(ix[0])+' – '+mkLabel(ix[ix.length-1]):ix.length?mkLabel(ix[0]):''}
 function fdKartlar(){const {ix,l,T:tt}=fdVeri(),ic={Solid:'fSolid',Likit:'fLikit',Pomad:'fPomad','Tanımsız':'urun'};
-  return `<div class="mkpis">${l.map(x=>`<div class="mkpi" style="--kc:${FRENK[x.ad]}"><div class="mkIc">${svgI(ic[x.ad])}</div><div class="mkV">${fmt(x.t)}</div><div class="mkL">${x.ad} (kutu) <b class="fdP">${yz(x.t,tt)}</b></div><div class="mkS">${x.u.length} ürün · ${esc(FDS[FD.s])} · ${esc(fdDonem(ix))}</div></div>`).join('')}</div>`}
+  return `<div class="mkpis">${l.map(x=>`<div class="mkpi mkF" style="--kc:${YENI()?YGF[x.ad]:FRENK[x.ad]}"><div class="mkIc">${svgI(ic[x.ad])}</div><div class="mkV">${fmt(x.t)}</div><div class="mkL">${x.ad} (kutu) <b class="fdP">${yz(x.t,tt)}</b></div><div class="mkS">${x.u.length} ürün · ${esc(FDS[FD.s])} · ${esc(fdDonem(ix))}</div></div>`).join('')}</div>`}
 function fdGrafik({ix,l,top}){const W=1000,H=290,pl=62,pb=34,pt=20,pr=8,ph=H-pt-pb,Y=FD.g==='y',mx=Math.max(1,...top),gw=(W-pl-pr)/ix.length,bw=Math.min(64,gw*.68);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Aylara göre form dağılımı" font-size="12">`;
   for(let t=0;t<=4;t++){const y=pt+ph*(1-t/4);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--bd2)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--mut)">${Y?'%'+t*25:fq(Math.round(mx*t/4))}</text>`}
@@ -1676,20 +1696,33 @@ function sideMenu(t){
 // ── Yeni görünüm: Tüm Müşteriler panosu (yalnızca gösterim; rakamlar diğer ekranlarla aynı kaynaktan) ──
 const AYT=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],YGF={Solid:'var(--ynv)',Likit:'var(--yt)',Pomad:'var(--ya)','Tanımsız':'var(--mut2)'};
 const ygAd=mk=>{const [y,m]=mk.split('-').map(Number);return AYT[m]+' '+y};
-let YGA=false;
-function ygGit(t){if(t==='fatura'){FG.m=mAyIdx();FG.c='all';FG.q='';FG.d='bek';FG.sabitK=null}if(t==='degisim'){DA=null;DB='cur'}T=t;render()}
+let YGA=false,YGM=null;const ygAy=()=>YGM&&S.start&&windowKeys().has(YGM)?mkOrd(YGM)-S.start.y*12-S.start.m:mAyIdx();
+function ygGit(t){if(t==='fatura'){FG.m=ygAy();FG.c='all';FG.q='';FG.d='bek';FG.sabitK=null}if(t==='degisim'){DA=null;DB='cur'}T=t;render()}
+// Plan / teslim şeridi: Tüm Müşteriler, Müşteri Detay, Fatura Girişi ve Aylık Rapor'da ortak
+function ygSerit(ad,p,alt,f,sag){const y=p?f/p:0;return `<div class="ygH"><div><small>${ad}</small><div class="ygB ygS">${fmt(p)}</div><small>${alt}</small></div>
+    <div><div class="ygP"><span><b>${fmt(f)}</b> kutu teslim edildi</span><b>${yz(f,p)}</b></div><div class="ygT" role="img" aria-label="Teslim ${yz(f,p)}">${Array.from({length:40},(_,i)=>`<i class="${f&&i<Math.max(1,Math.floor(y*40+1e-9))?'on':''}"></i>`).join('')}</div>
+    <div class="ygP"><small>${p>=f?'Kalan '+fmt(p-f)+' kutu':'Planın '+fmt(f-p)+' kutu üzerinde'}</small><small>${sag||''}</small></div></div></div>`}
+const ygSipAlt=(o,p)=>'Müşteri siparişi '+fmt(o)+(p!==o?', devirle '+mFark(p-o):'');
+// Tablolara renk: satır türü (sipariş / fiili / bütçe / revize / fark), sütun türü ve sırayla açık-koyu satırlar
+function ygBoya(t){const R=[...t.rows],h=R[0];if(!h)return;const tur=x=>/^(Kutu )?Fark|^Sipariş\s*[−-]\s*Fiili|^Devir \/ öne/.test(x)?'yD':/^Revize/.test(x)?'yR':/^Bütçe/.test(x)?'yB':/^(Toplam )?Fiili|^Gerçekleşme/.test(x)?'yF':/^(Aylık |Müşteri s|S)ipariş(?! değ)/.test(x)?'yS':'';
+  const duz=[...h.cells].every(c=>c.tagName==='TH'&&c.colSpan===1&&c.rowSpan===1),kol=duz?[...h.cells].map(c=>c.classList.contains('l')?'':tur(c.textContent.trim())):[];let n=0;
+  const isaret=td=>{if(td.classList.contains('pos')||td.classList.contains('neg')||td.firstElementChild&&td.querySelector('.pos,.neg,input,button'))return;const x=td.textContent.trim();if(/^[−-]\s?%?\d/.test(x))td.classList.add('neg')};
+  R.forEach((tr,ri)=>{if(!ri||tr.querySelector('th'))return;const c0=tr.cells[0],tt=c0&&c0.classList.contains('l')?tur(c0.textContent.trim()):'';
+    if(!tr.className){tr.classList.add('yb');if(tt)tr.classList.add(tt);else if(n++%2)tr.classList.add('yz')}
+    if(tt==='yD')[...tr.cells].slice(1).forEach(isaret);
+    if(duz&&tr.cells.length===kol.length)kol.forEach((k,i)=>{if(!k)return;const td=tr.cells[i];if(k==='yD')isaret(td);else if(!tt)td.classList.add(k+'k')})})}
 function ygGenel(){if(!S.start)return '';
-  const ci=mAyIdx(),y0=S.start.y,m0=S.start.m,mk=mkey(y0,m0,ci),ad=ygAd(mk),K=[];for(let i=ci-5;i<=ci+6;i++){const t=y0*12+m0+i;K.push(Math.floor(t/12)+'-'+t%12)}
+  const ci=ygAy(),y0=S.start.y,m0=S.start.m,mk=mkey(y0,m0,ci),ad=ygAd(mk),K=[];for(let i=ci-5;i<=ci+6;i++){const t=y0*12+m0+i;K.push(Math.floor(t/12)+'-'+t%12)}
   const ids=S.customers.map(c=>c.id),fo={};K.forEach(k=>fo[k]=0);const fm={};ids.forEach(c=>P(c).forEach(p=>fm[c+'|'+(nc(p.code)||p.name)]=formOf(p)));const fr={};
   // Müşteri siparişi (devirsiz) toplanırken satırlara teslim planı (devirli) yazılır
   const rows=ayRows(K,(c,k,x)=>{const o=fdOrd(c,k,x);fo[x]+=o;if(x===mk&&o){const f=fm[c+'|'+k]||'Tanımsız';fr[f]=(fr[f]||0)+o}return dvPlan(c,k,x,o)});
   const pl=K.map((_,j)=>rows.reduce((a,r)=>a+r.o[j],0)),te=K.map((_,j)=>rows.reduce((a,r)=>a+r.f[j],0));
-  const p=pl[5],f=te[5],o=fo[mk],u=fgUrunler(ci),bek=u.filter(x=>x.d==='bek').length,kis=u.filter(x=>x.d==='kis').length,dv=p-o,yd=p?f/p:0;
+  const p=pl[5],f=te[5],o=fo[mk],u=fgUrunler(ci),bek=u.filter(x=>x.d==='bek').length,kis=u.filter(x=>x.d==='kis').length,dv=p-o;
   const n=new Date(),buAy=mk===n.getFullYear()+'-'+n.getMonth(),gun=new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate();
-  let h=`<div class="yg"><div><h2>${ad}</h2><div class="ygAlt">${fmt(ids.length)} müşteri, bu ay ${fmt(u.length)} ürün</div></div>
-  <div class="ygH"><div><small>Teslim planı (kutu)</small><div class="ygB ygS">${fmt(p)}</div><small>Müşteri siparişi ${fmt(o)}${dv?`, devirle ${dv>0?'+':'−'}${fmt(Math.abs(dv))}`:''}</small></div>
-    <div><div class="ygP"><span><b>${fmt(f)}</b> kutu teslim edildi</span><b>${yz(f,p)}</b></div><div class="ygT" role="img" aria-label="Teslim ${yz(f,p)}">${Array.from({length:40},(_,i)=>`<i class="${f&&i<Math.max(1,Math.floor(yd*40+1e-9))?'on':''}"></i>`).join('')}</div>
-    <div class="ygP"><small>${p>=f?'Kalan '+fmt(p-f)+' kutu':'Planın '+fmt(f-p)+' kutu üzerinde'}</small><small>${buAy?(gun?'Ayın bitimine '+gun+' gün':'Ayın son günü'):''}</small></div></div></div>`;
+  const gk=mkey(y0,m0,0),gec=n.getFullYear()*12+n.getMonth()>y0*12+m0,sn=ygAd(mkey(y0,m0,1));
+  let h=`<div class="yg"><div class="ygL"><div><h2>${ad}</h2><div class="ygAlt">${fmt(ids.length)} müşteri, bu ay ${fmt(u.length)} ürün · Geçerli forecast: <b>${ygAd(gk)}</b>${gec?` (${sn} forecasti canlıya alınınca sayfa o aya geçer)`:''}</div></div>
+    <label class="noprint">Ay: <select onchange="YGM=this.value==='${gk}'?null:this.value;render()">${Array.from({length:N},(_,i)=>mkey(y0,m0,i)).map(k=>`<option value="${k}" ${k===mk?'selected':''}>${ygAd(k)}${k===gk?' (geçerli)':''}</option>`).join('')}</select></label></div>
+  ${ygSerit('Teslim planı (kutu)',p,`Müşteri siparişi ${fmt(o)}${dv?`, devirle ${dv>0?'+':'−'}${fmt(Math.abs(dv))}`:''}`,f,buAy?(gun?'Ayın bitimine '+gun+' gün':'Ayın son günü'):'')}`;
   const fa=fatOzet(fatListe(ids),[mk]),Y=butceYili(ids),z=Y?yilOzet(ids,Y):null,sb=z&&z.b?mSap(z.o,z.b):null,ga=mSap(o,fo[K[4]]),gAd=AYT[+K[4].split('-')[1]];
   const kp=(a,v,alt)=>`<div><span>${a}</span><div class="ygS">${v}</div><small>${alt}</small></div>`;
   h+=`<div class="ygK">${kp('Kesilen fatura (TL)',fmt2(fa.t),fa.n?`<b>${fmt(fa.n)}</b> fatura, ${fmt(fa.q)} kutu`:'Bu ay fatura yok')}${kp('Müşteri siparişi (kutu)',fmt(o),ga?`<b class="${ga.c}">${ga.v}</b> ${gAd} ayına göre`:gAd+' siparişi yok')}
@@ -1710,8 +1743,7 @@ function ygGenel(){if(!S.start)return '';
   return h}
 // ── Modern görünüm: genel bakış kartları ──
 function genelKartlar(all){
-  const go=col(all,'o'),ga=col(all,'a'),gb=col(all,'b'),now=new Date();
-  let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;if(ci<0||ci>=N)ci=0;
+  const go=col(all,'o'),ga=col(all,'a'),gb=col(all,'b'),ci=mAyIdx();
   const ay=M()[ci],urunN=Object.values(S.products||{}).reduce((a,l)=>a+(l||[]).length,0);
   const fcBek=S.fc&&S.fc.drafts?Object.values(S.fc.drafts).filter(d=>d&&(d.st==='bekliyor'||d.st==='taslak')).length:0;
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
@@ -1775,7 +1807,8 @@ let MBAR={};
 function mList(id,rows,lim,bos,not){const all=!!MBAR[id],h=(all?rows:rows.slice(0,lim)).join('');
   return (h||`<p class="hint">${bos}</p>`)+(rows.length>lim?`<button class="mlink" onclick="MBAR['${id}']=!MBAR['${id}'];render()">${all?'▴ Daha az göster':'▾ Tümünü göster ('+rows.length+')'}</button>`:'')+(not?`<div class="mnot">${not}</div>`:'')}
 const mBasl=(id,n,lim)=>MBAR[id]||n<=lim?'tümü':'ilk '+lim;
-function mAyIdx(){const now=new Date();let ci=S.start?(now.getFullYear()-S.start.y)*12+now.getMonth()-S.start.m:0;return ci<0||ci>=N?0:ci}
+// Geçerli ay: takvim ayı değil, canlıdaki forecast'in ilk ayı. Yeni forecast canlıya alınana kadar önceki ay geçerlidir
+const mAyIdx=()=>0;
 // Güncel forecast ile arşivdeki önceki forecast:
 //  A) her forecast'in kendi 15 ayının toplamı   B) yalnızca iki forecast'te ortak olan aylar
 function oncekiKartlar(cids){
@@ -1796,7 +1829,10 @@ function oncekiKartlar(cids){
 function ustKartlar(){try{
   if(T==='musteri'&&cur&&S.customers.some(c=>c.id===cur)){
     const l=entries(cur),o=col(l,'o'),a=col(l,'a'),b=col(l,'b'),rv=col(l,'rv'),ci=mAyIdx(),ay=esc(M()[ci]);
-    let r=`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${fatKart([cur])}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${yilKartlari([cur])}${oncekiKartlar([cur])}</div>`;
+    let r=YENI()?(()=>{const mk=mkey(S.start.y,S.start.m,ci),p=fgUrunler(ci,[cur]).reduce((x,y)=>x+y.inf.q0,0),Y=butceYili([cur]),z=Y?yilOzet([cur],Y):null;
+      return `<div class="yg">${ygSerit('Teslim planı, '+ygAd(mk)+' (kutu)',p,ygSipAlt(o[ci],p)+(b[ci]?', bütçe '+fmt(b[ci]):''),a[ci])}<div class="mkpis">${mK('urun','',fmt(P(cur).length),'Ürün','Tanımlı')}${fatKart([cur])}${mK('karsi','',fmt(sum(o)),'Sipariş, '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${z&&z.b?mKS('hedef','',z.o,z.b,'Sipariş / bütçe, '+Y,'Fark '+mFark(z.o-z.b)+' kutu',''):mK('hedef','','—','Sipariş / bütçe','Bütçe yüklenmemiş')}</div>
+      <details class="ygC ygX" ${YGA?'open':''} ontoggle="YGA=this.open"><summary>Bütçe, revize ve önceki forecast göstergeleri</summary><div class="mkpis">${yilKartlari([cur])}${oncekiKartlar([cur])}</div></details></div>`})()
+      :`<div class="mkpis">${mK('urun','#e5484d',fmt(P(cur).length),'Ürün',esc(cname(cur)))}${mK('para','#f76b15',fmt(o[ci]),'Sipariş — '+ay,'Bütçe: '+fmt(b[ci]))}${mK('kamyon','#6e56cf',fmt(a[ci]),'Fiili — '+ay,'Gerçekleşme: '+mPct(a[ci],o[ci]))}${fatKart([cur])}${mK('karsi','#0090ff',fmt(sum(o)),'Sipariş — '+N+' ay toplam','Fiili: '+fmt(sum(a)))}${yilKartlari([cur])}${oncekiKartlar([cur])}</div>`;
     const ps=l.map(e=>({ad:e.name,o:sum(e.o),oa:e.o[ci]||0,a:e.a[ci]||0})),mx=Math.max(1,...ps.map(x=>x.o)),sif=ps.filter(x=>!x.o).length;
     const R=['#e5484d','#f76b15','#6e56cf','#0090ff','#30a46c','#d6409f','#12a594','#3e63dd'];
     const urows=[...ps].sort((x,y)=>y.o-x.o).map((x,i)=>mBar(x.ad,x.o,mx,R[i%R.length],fmt(x.o)));
@@ -1815,7 +1851,7 @@ function ustKartlar(){try{
       ${mKS('kamyon','#6e56cf',f,b,'Fiili / Bütçe','Fiili '+fmt(f)+' · Bütçe '+fmt(b)+' · Fark '+mFark(f-b),'Bu yıl için bütçe yok')}</div>`}
   if(T==='aylik'&&RMK){
     const rows=monthRowsK(RC,RMK),q0=rows.reduce((s,x)=>s+x.q0,0),q=rows.reduce((s,x)=>s+x.q,0),tt=rows.reduce((s,x)=>s+x.t,0),c=rows.reduce((s,x)=>s+(x.count||0),0),ay=esc(mkLabel(RMK));
-    return `<div class="mkpis">${mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0)+(()=>{const pq=rows.reduce((s,x)=>s+x.pq,0);return pq!==q0?' · teslim planına göre '+mPct(q,pq):''})())}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mKS('hedef','#30a46c',q0,bu,'Sipariş / Bütçe — '+ay,'Sipariş '+fq(q0)+' · Bütçe '+fq(bu)+' · Fark '+mFark(q0-bu)+' · Fiili / Bütçe: '+mSapT(q,bu)+(rvv?' · Revize: '+fq(rvv):''),'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
+    return (YENI()?`<div class="yg" style="margin-bottom:14px">${ygSerit('Teslim planı, '+ygAd(RMK)+' (kutu)',rows.reduce((s,x)=>s+x.pq,0),ygSipAlt(q0,rows.reduce((s,x)=>s+x.pq,0))+' · '+(RC==='all'?'Tüm müşteriler':esc(cname(RC))),q)}</div>`:'')+`<div class="mkpis">${YENI()?'':mK('para','#f76b15',fq(q0),'Sipariş — '+ay,RC==='all'?'Tüm müşteriler':esc(cname(RC)))}${YENI()?'':mK('kamyon','#6e56cf',fq(q),'Fiili — '+ay,'Gerçekleşme: '+mPct(q,q0)+(()=>{const pq=rows.reduce((s,x)=>s+x.pq,0);return pq!==q0?' · teslim planına göre '+mPct(q,pq):''})())}${(()=>{let bu=0,rvv=0;(RC==='all'?S.customers.map(x=>x.id):[RC]).forEach(cid=>{const ks=new Set(entries(cid).map(e=>e.k));[[S.budget,1],[S.revize,2]].forEach(([src,t])=>((src||{})[cid]||[]).forEach(it=>{const kk=nc(it.code);if(!(ks.has(kk)||ks.has(it.code||it.name)))return;const v=+((it.v||{})[RMK])||0;if(t===1)bu+=v;else rvv+=v}))});return mKS('hedef','#30a46c',q0,bu,'Sipariş / Bütçe — '+ay,'Sipariş '+fq(q0)+' · Bütçe '+fq(bu)+' · Fark '+mFark(q0-bu)+' · Fiili / Bütçe: '+mSapT(q,bu)+(rvv?' · Revize: '+fq(rvv):''),'Bu ay için bütçe yok')})()}${mK('urun','#e5484d',fmt(c),'Seri (parti)',rows.length+' ürün satırı')}${mK('islemler','#30a46c',fmt2(tt),'Fatura tutarı (TL)',q?'Ortalama: '+fmt2(tt/q)+' TL/kutu':'')}</div>`}
   if(T==='forecast'&&S.fc){
     const ds=S.customers.map(c=>({c,d:(S.fc.drafts||{})[c.id]})),ok=ds.filter(x=>x.d&&(x.d.st==='onay'||x.d.st==='degisimyok')).length,bek=ds.filter(x=>x.d&&(x.d.st==='bekliyor'||x.d.st==='taslak')).length;
     let o=0,n=0,ch=0;ds.forEach(x=>{if(x.d&&x.d.items){const s=fcStats(x.c.id);o+=s.o;n+=s.n;ch+=s.ch}});
